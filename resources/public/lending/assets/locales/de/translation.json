@@ -144,6 +144,15 @@
       "purpose": "Zweck",
       "purpose-required": "Die Angabe eines Zwecks ist zwingend"
     },
+    "swap-user-dialog": {
+      "current-user": "Aktuell",
+      "new-user": "Neu",
+      "search-placeholder": "Suchen …",
+      "delegation": "Delegation",
+      "delegated-user": "Kontaktperson",
+      "delegated-user-placeholder": "Mitglied auswählen",
+      "same-user": "Bereits ausgewählt"
+    },
     "approve-dialog": {
       "title": "Bestellung genehmigen",
       "approve": "Genehmigen"
@@ -151,7 +160,7 @@
     "edit": {
       "title": "Bestellung bearbeiten",
       "purpose-placeholder": "Zweck Bestellung",
-      "swap-user": "Benutzer:in wechseln",
+      "swap-user": "Besteller:in wechseln",
       "edit-purpose": "Zweck bearbeiten",
       "reject": "Bestellung ablehnen",
       "approve": "Bestellung genehmigen",

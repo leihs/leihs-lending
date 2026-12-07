@@ -14,6 +14,11 @@
          firstname
          lastname
          isSuspended
+         delegatorUser {
+           id
+           firstname
+           lastname
+         }
        }
        reservationLines {
          quantity
@@ -43,6 +48,13 @@
       (if-let [order (:order data)]
         {:order order}
         (throw (js/Response. nil #js {:status 404 :statusText "Order not found"}))))))
+
+(defn delegated-user
+  "STUB: a placeholder for a delegation, until the backend provides the order's
+   delegated user."
+  [order]
+  (when (get-in order [:user :delegatorUser])
+    {:firstname "Delegated" :lastname "user – stub"}))
 
 (def model-image-query
   "query ($id: UUID!) {
@@ -227,3 +239,49 @@
   (urql/run-mutation (urql/make-pool-client pool-id)
                      update-purpose-mutation
                      {:id order-id :purpose purpose}))
+
+(def user-search-query
+  "query ($term: String!) {
+     users(term: $term) {
+       id
+       firstname
+       lastname
+       email
+       isSuspended
+       delegatorUser {
+         id
+         firstname
+         lastname
+       }
+     }
+   }")
+
+(defn use-user-search
+  "Users of the pool matching `term`, the order's user can be swapped to."
+  [term enabled?]
+  (-> (urql/use-lazy-query user-search-query {:term term} enabled?)
+      (update :data :users)))
+
+(defn delegation-members
+  "STUB: the delegation's responsible user as its only member, until the
+   backend provides the members."
+  [delegation]
+  (some-> (:delegatorUser delegation) vector))
+
+(def swap-user-mutation
+  "mutation ($id: UUID!, $userId: UUID!, $delegatedUserId: UUID) {
+     swapOrderUser(id: $id, userId: $userId,
+                   delegatedUserId: $delegatedUserId) {
+       id
+     }
+   }")
+
+(defn swap-user!
+  "Hands a submitted order over to another user; `delegated-user-id` is
+   required for a delegation and must be nil otherwise."
+  [pool-id order-id user-id delegated-user-id]
+  (urql/run-mutation (urql/make-pool-client pool-id)
+                     swap-user-mutation
+                     {:id order-id
+                      :userId user-id
+                      :delegatedUserId delegated-user-id}))

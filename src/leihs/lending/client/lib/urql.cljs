@@ -88,7 +88,8 @@
   "Applies urql's `useQuery`, but with an `enabled?` flag allowing to defer execution
    until an event is raised (e.g. user click).
    Returns the clj data plus `:ready?`, which turns true once the query has
-   resolved or failed, and `:error?`, telling the two apart."
+   resolved or failed, `:error?`, telling the two apart, and `:fetching?`,
+   true while a request is in flight (`:data` may still be the previous one)."
   [query variables enabled?]
   (let [[^js result] (useQuery (cj {:query query
                                     :variables variables
@@ -96,4 +97,5 @@
         error? (some? (.-error result))]
     {:data (jc (.-data result))
      :error? error?
+     :fetching? (boolean (.-fetching result))
      :ready? (or (some? (.-data result)) error?)}))

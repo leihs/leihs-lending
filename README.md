@@ -196,3 +196,8 @@ Components in `src/leihs/lending/client/components/ui/` come from shadcn:
 - Style: `new-york` (Tailwind 4) — legacy name; its successor `radix-vega` has a slightly different look. Switching style should be done together with `../inventory`
 - Library: Radix (`radix-ui`), except `combobox.jsx`, which uses Base UI (`@base-ui/react`) — shadcn ships its combobox on Base UI in every style, since Radix has no combobox primitive
 - Vendored: files are unmodified CLI output (excluded from Prettier) and must stay so. Update them with `npx shadcn@latest add --overwrite <component>`. Customizations go in `customized/`, which wraps or forks the originals
+
+### Forms
+
+- Text input needing validation messages (e.g. a required purpose): shadcn `Form` with `react-hook-form` and a `zod` schema, errors shown via `FormMessage` (see `purpose_dialog.cljs`)
+- Picker-driven forms (combobox, date input, select): plain `uix/use-state`, with the submit button disabled while invalid (see `calendar_dialog.cljs`)

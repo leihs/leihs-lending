@@ -144,6 +144,15 @@
       "purpose": "Purpose",
       "purpose-required": "Specification of a purpose is required"
     },
+    "swap-user-dialog": {
+      "current-user": "Current",
+      "new-user": "New",
+      "search-placeholder": "Search …",
+      "delegation": "Delegation",
+      "delegated-user": "Contact person",
+      "delegated-user-placeholder": "Select a member",
+      "same-user": "Already selected"
+    },
     "approve-dialog": {
       "title": "Approve order",
       "approve": "Approve"
@@ -151,7 +160,7 @@
     "edit": {
       "title": "Edit order",
       "purpose-placeholder": "Purpose of order",
-      "swap-user": "Change user",
+      "swap-user": "Change orderer",
       "edit-purpose": "Edit purpose",
       "reject": "Reject order",
       "approve": "Approve order",

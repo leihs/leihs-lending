@@ -23,6 +23,7 @@
    [leihs.lending.client.routes.pools.orders.edit.components.calendar-dialog :refer [CalendarDialog]]
    [leihs.lending.client.routes.pools.orders.edit.components.purpose-dialog :refer [PurposeDialog]]
    [leihs.lending.client.routes.pools.orders.edit.components.reservation-lines :refer [DeleteMenuItem ReservationLines line-key]]
+   [leihs.lending.client.routes.pools.orders.edit.components.swap-user-dialog :refer [SwapUserDialog]]
    [leihs.lending.client.routes.pools.orders.edit.data :as edit-data]
    [promesa.core :as p]
    [uix.core :as uix :refer [$ defui]]))
@@ -35,12 +36,14 @@
         {:keys [order]} (router/useLoaderData)
         user (:user order)
         name (str (:firstname user) " " (:lastname user))
+        delegated-user (edit-data/delegated-user order)
         purpose (:purpose order)
         submitted? (= (:state order) "SUBMITTED")
         stub! #(.. toast (message (t "orders.actions.not-available")))
         back! #(navigate (str "/lending/" pool-id "/orders"))
 
         [purpose-open? set-purpose-open!] (uix/use-state false)
+        [swap-user-open? set-swap-user-open!] (uix/use-state false)
         [reject-open? set-reject-open!] (uix/use-state false)
         [approve-open? set-approve-open!] (uix/use-state false)
         [approve-failed? set-approve-failed!] (uix/use-state false)
@@ -102,6 +105,10 @@
                                       :use-details data/use-user-details
                                       :test-id "order-user-popover-trigger"}
                          ($ :span {:class-name "font-bold"} name)
+                         (when delegated-user
+                           ($ :span {:data-test-id "order-delegated-user"}
+                              (str "(" (:firstname delegated-user) " "
+                                   (:lastname delegated-user) ")")))
                          (when (:isSuspended user)
                            ($ UserX {:class-name "size-5 text-error"}))))
                    ($ Button {:variant "outline"
@@ -109,7 +116,7 @@
                               :title (t "orders.edit.swap-user")
                               :aria-label (t "orders.edit.swap-user")
                               :data-test-id "swap-order-user"
-                              :onClick stub!}
+                              :onClick #(set-swap-user-open! true)}
                       ($ ArrowRightLeft)))
                 ($ :div {:class-name "flex items-start gap-3 mt-2"}
                    ($ :span {:class-name (str "mt-1 whitespace-pre-wrap"
@@ -196,6 +203,9 @@
        ($ PurposeDialog {:order order
                          :open? purpose-open?
                          :set-open! set-purpose-open!})
+       ($ SwapUserDialog {:order order
+                          :open? swap-user-open?
+                          :set-open! set-swap-user-open!})
        ($ RejectDialog {:order order
                         :open? reject-open?
                         :set-open! set-reject-open!
