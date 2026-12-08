@@ -60,3 +60,40 @@ Proposal: order by `lastname, firstname`, and either return a `totalCount`
 truncated.
 
 Frontend: lists the 20 hits as they come.
+
+## Catalog dialog (swap model, add via catalogue)
+
+Both features share `catalog_dialog.cljs`: a category tree on the left, the
+models of the selected category on the right. Swapping a line's model goes
+through `update-lines!` (create new, then delete old, see `decisions.md`), so it
+needs no new mutation.
+
+### 1. Category tree
+
+The pool schema has no categories. `models(categoryId)` already filters by a
+category and its descendants.
+
+Proposal: a `categories` query returning the roots, with nested `children`,
+built on `leihs.core.resources.categories.tree/tree`. Possibly limited to
+categories having lendable models in the pool, so the tree has no dead ends.
+
+Frontend stub: `edit.data/use-category-tree` returns a fixed tree with fake
+ids; `use-catalog-models` drops `categoryId` for these, so selecting a category
+doesn't filter.
+
+### 2. Truncated model list
+
+`models` returns at most 20 models, without a total count. Browsing a category
+with more models shows an arbitrary-looking first 20 (by name), with no way to
+get further.
+
+Proposal: pagination (`limit`/`offset` plus `totalCount`), or a higher limit
+when `categoryId` is given.
+
+### 3. "Only available models" filter
+
+The filter runs in the frontend on the 20 fetched models, so it may show fewer
+(or none) even when more available models exist.
+
+Proposal: an `availableFor { startDate endDate userId quantity }` argument on
+`models`, or solve it together with 2.

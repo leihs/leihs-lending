@@ -144,6 +144,17 @@
       "purpose": "Zweck",
       "purpose-required": "Die Angabe eines Zwecks ist zwingend"
     },
+    "catalog-dialog": {
+      "description": "Modell über die Kategorien auswählen",
+      "filter-categories": "Kategorien filtern",
+      "filter-models": "Modelle filtern",
+      "only-available": "Zeige nur verfügbare Modelle",
+      "all-models": "Zeige alle Modelle",
+      "reset-filters": "Filter zurücksetzen",
+      "current-model": "Aktuelles Modell",
+      "select": "Auswählen",
+      "subcategories": "Unterkategorien von {{name}}"
+    },
     "swap-user-dialog": {
       "current-user": "Aktuell",
       "new-user": "Neu",
@@ -177,6 +188,7 @@
       },
       "add-via-catalog": "Hinzufügen via Katalog",
       "added": "{{- name}} hinzugefügt",
+      "model-swapped": "Modell ersetzt durch {{- name}}",
       "edit-selection": "Auswahl editieren",
       "print-selection": "Auswahl ausdrucken",
       "delete-selection": "Auswahl löschen",

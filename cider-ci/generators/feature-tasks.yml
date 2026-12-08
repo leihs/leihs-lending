@@ -198,6 +198,31 @@
   environment_variables:
     FEATURE_NAME: "Approve order with reservations in the past 03"
     FEATURE: './spec/features/orders/approve_spec.rb[1:6:3]'
+'./spec/features/orders/catalog_spec.rb[1:1]':
+  name: "Order catalog dialog 01"
+  environment_variables:
+    FEATURE_NAME: "Order catalog dialog 01"
+    FEATURE: './spec/features/orders/catalog_spec.rb[1:1]'
+'./spec/features/orders/catalog_spec.rb[1:2]':
+  name: "Order catalog dialog 02"
+  environment_variables:
+    FEATURE_NAME: "Order catalog dialog 02"
+    FEATURE: './spec/features/orders/catalog_spec.rb[1:2]'
+'./spec/features/orders/catalog_spec.rb[1:3]':
+  name: "Order catalog dialog 03"
+  environment_variables:
+    FEATURE_NAME: "Order catalog dialog 03"
+    FEATURE: './spec/features/orders/catalog_spec.rb[1:3]'
+'./spec/features/orders/catalog_spec.rb[1:4]':
+  name: "Order catalog dialog 04"
+  environment_variables:
+    FEATURE_NAME: "Order catalog dialog 04"
+    FEATURE: './spec/features/orders/catalog_spec.rb[1:4]'
+'./spec/features/orders/catalog_spec.rb[1:5]':
+  name: "Order catalog dialog 05"
+  environment_variables:
+    FEATURE_NAME: "Order catalog dialog 05"
+    FEATURE: './spec/features/orders/catalog_spec.rb[1:5]'
 './spec/features/orders/edit_spec.rb[1:1]':
   name: "Edit order 01"
   environment_variables:

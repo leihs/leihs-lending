@@ -131,15 +131,17 @@
 
 (defn update-lines!
   "Replaces the reservations of the order's `lines` by ones over the new date
-   range — `quantity` per line if given, else the line's own quantity. Runs as
-   one request and thus one transaction."
-  [pool-id order lines {:keys [start-date end-date quantity]}]
-  (let [model-ids (vec (distinct (map #(get-in % [:model :id]) lines)))
+   range — `quantity` per line if given, else the line's own quantity, and of
+   `model-id` if given, else the line's own model. Runs as one request and thus
+   one transaction."
+  [pool-id order lines {:keys [start-date end-date quantity model-id]}]
+  (let [model-of #(or model-id (get-in % [:model :id]))
+        model-ids (vec (distinct (map model-of lines)))
         var-names (mapv #(str "modelId" %) (range (count model-ids)))
         var-of (zipmap model-ids var-names)
         model-vars (for [line lines
                          _ (range (or quantity (:quantity line)))]
-                     (var-of (get-in line [:model :id])))]
+                     (var-of (model-of line)))]
     (urql/run-mutation (urql/make-pool-client pool-id)
                        (update-lines-mutation var-names model-vars)
                        (merge {:orderId (:id order)
@@ -191,6 +193,69 @@
                             (:models data))}
               {:label :templates
                :items (mapv #(assoc % :kind :template) (stub-templates term))}]))))
+
+(defn- stub-category [name & children]
+  {:id (str "stub-category-" name)
+   :name name
+   :stub? true
+   :children (vec children)})
+
+(def ^:private stub-category-tree
+  [(stub-category "Audio"
+                  (stub-category "Kopfhörer")
+                  (stub-category "Lautsprecher"
+                                 (stub-category "Aktivlautsprecher")
+                                 (stub-category "Passivlautsprecher"))
+                  (stub-category "Mikrophone"))
+   (stub-category "Audio & Video Verteiler"
+                  (stub-category "Kabel"))
+   (stub-category "AV Produktionshilfsmittel"
+                  (stub-category "Stative"))
+   (stub-category "Beleuchtungstechnik"
+                  (stub-category "Scheinwerfer"))
+   (stub-category "Campus Card")
+   (stub-category "Effektgeräte Veranstaltungstechnik")])
+
+(defn use-category-tree
+  "STUB: a fixed category tree (`:id :name :children`), until the backend
+   provides the pool's categories."
+  []
+  {:data stub-category-tree :ready? true :error? false})
+
+(def catalog-models-query
+  "query ($term: String, $categoryId: UUID, $startDate: Date!, $endDate: Date!,
+          $userId: UUID!) {
+     models(term: $term, categoryId: $categoryId) {
+       id
+       name
+       type
+       isPackage
+       thumbnailUrl
+       borrowableQuantity
+       periodAvailability(startDate: $startDate, endDate: $endDate,
+                          userId: $userId) {
+         availableQuantity
+         totalAvailableQuantity
+       }
+     }
+   }")
+
+(defn use-catalog-models
+  "Models of the `category` (with its descendants) matching `term`, with their
+   availability over the date range for the user. Stub categories are ignored
+   (see `use-category-tree`)."
+  [term category {:keys [start-date end-date user-id]} enabled?]
+  (-> (urql/use-lazy-query catalog-models-query
+                           {:term term
+                            :categoryId (when-not (:stub? category) (:id category))
+                            :startDate start-date
+                            :endDate end-date
+                            :userId user-id}
+                           enabled?)
+      (update :data (fn [data]
+                      (some->> (:models data)
+                               (mapv #(-> (dissoc % :periodAvailability)
+                                          (merge (:periodAvailability %)))))))))
 
 (def create-model-reservation-mutation
   "mutation ($orderId: UUID!, $userId: UUID!, $modelId: UUID!,

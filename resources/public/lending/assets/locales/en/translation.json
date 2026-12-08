@@ -144,6 +144,17 @@
       "purpose": "Purpose",
       "purpose-required": "Specification of a purpose is required"
     },
+    "catalog-dialog": {
+      "description": "Choose a model by browsing the categories",
+      "filter-categories": "Filter categories",
+      "filter-models": "Filter models",
+      "only-available": "Show only available models",
+      "all-models": "Show all models",
+      "reset-filters": "Reset filters",
+      "current-model": "Current model",
+      "select": "Select",
+      "subcategories": "Subcategories of {{name}}"
+    },
     "swap-user-dialog": {
       "current-user": "Current",
       "new-user": "New",
@@ -177,6 +188,7 @@
       },
       "add-via-catalog": "Add via catalogue",
       "added": "{{- name}} added",
+      "model-swapped": "Model swapped to {{- name}}",
       "edit-selection": "Edit selection",
       "print-selection": "Print selection",
       "delete-selection": "Delete selection",

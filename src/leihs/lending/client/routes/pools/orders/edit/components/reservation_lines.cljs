@@ -170,7 +170,7 @@
                (t "orders.edit.delete-all-hint")))))))
 
 (defui LineRow
-  [{:keys [line selected? toggle! on-edit on-delete delete-blocked? use-model-image]}]
+  [{:keys [line selected? toggle! on-edit on-swap-model on-delete delete-blocked? use-model-image]}]
   (let [[t] (useTranslation)
         {:keys [model quantity availableQuantity totalAvailableQuantity]} line
         stub! #(.. toast (message (t "orders.actions.not-available")))]
@@ -224,7 +224,8 @@
                 ($ DropdownMenuContent {:align "end" :class-name "min-w-48"}
                    ($ DropdownMenuItem {:onSelect stub!}
                       (t "orders.edit.line-timeline"))
-                   ($ DropdownMenuItem {:onSelect stub!}
+                   ($ DropdownMenuItem {:onSelect on-swap-model
+                                        :data-test-id "swap-line-model"}
                       (t "orders.edit.line-swap-model"))
                    ($ DeleteMenuItem {:blocked? delete-blocked?
                                       :on-select on-delete
@@ -234,12 +235,12 @@
 (defui ReservationLines
   "The order's reservation lines, grouped by date range.
    `selected` is the set of selected line keys, `on-edit-line` opens a line's
-   calendar, `on-delete-line` deletes a line, `on-apply-range` gets a group's
+   calendar, `on-swap-model-line` its model swap, `on-delete-line` deletes a line, `on-apply-range` gets a group's
    start and end date unless they equal `applied-range`, offered only when
    there are several groups. `use-model-image` loads a model's full-size image
    (see ModelImage)."
   [{:keys [lines selected toggle! toggle-many! applied-range on-apply-range
-           on-edit-line on-delete-line use-model-image]}]
+           on-edit-line on-swap-model-line on-delete-line use-model-image]}]
   (let [[t] (useTranslation)
         groups (group-lines lines)
         several? (> (count groups) 1)]
@@ -267,6 +268,7 @@
                                   :selected? (contains? selected (line-key line))
                                   :toggle! #(toggle! (line-key line) %)
                                   :on-edit #(on-edit-line line)
+                                  :on-swap-model #(on-swap-model-line line)
                                   :on-delete #(on-delete-line line)
                                   :delete-blocked? (= 1 (count lines))
                                   :use-model-image use-model-image}))))))))))
