@@ -40,8 +40,24 @@
   (when-let [user (get-by-id tx (or id user-id delegator-user-id))]
     (enrich tx pool-id user)))
 
-(defn get-multiple
-  [{{tx :tx pool-id :pool-id} :request} {:keys [term]} _]
+(defn- delegation-members
+  "Enabled members of the delegation; empty for normal users."
+  [tx pool-id delegation-id]
+  (-> base-sqlmap
+      (sql/where [:exists
+                  (-> (sql/select 1)
+                      (sql/from :delegations_users)
+                      (sql/where [:= :delegations_users.user_id :users/id])
+                      (sql/where [:= :delegations_users.delegation_id
+                                  delegation-id]))])
+      (sql/where [:= :users/account_enabled true])
+      (sql/order-by :users/lastname :users/firstname)
+      sql-format
+      (->> (jdbc-query tx))
+      (->> (mapv #(enrich tx pool-id %)))))
+
+(defn- search
+  [tx pool-id term]
   (-> base-sqlmap
       (sql/where [:exists
                   (-> (sql/select 1)
@@ -59,6 +75,13 @@
       sql-format
       (->> (jdbc-query tx))
       (->> (mapv #(enrich tx pool-id %)))))
+
+(defn get-multiple
+  "Members of the parent delegation, or a search over the pool's users."
+  [{{tx :tx pool-id :pool-id} :request} {:keys [term]} {:keys [id]}]
+  (if id
+    (delegation-members tx pool-id id)
+    (search tx pool-id term)))
 
 (defn get-current
   [{{tx :tx {user-id :id} :authenticated-entity} :request} _ _]

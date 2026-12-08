@@ -77,6 +77,41 @@ describe "users" do
     })
   end
 
+  describe "delegationMembers" do
+    def members_of(user_id)
+      result = query(<<~GQL, requester.id, pool_id: pool.id)
+        { user(id: "#{user_id}") { delegationMembers { id } } }
+      GQL
+      result.dig(:data, :user, :delegationMembers).map { |u| u[:id] }
+    end
+
+    def add_member(delegation, user)
+      database[:delegations_direct_users].insert(
+        id: SecureRandom.uuid, delegation_id: delegation.id, user_id: user.id
+      )
+    end
+
+    let(:delegator) { create(:user, lastname: "Bravo") }
+    let(:delegation) { create(:user, delegator_user_id: delegator.id) }
+
+    before { grant_pool_access(delegation, pool) }
+
+    it "returns enabled members incl. delegator, ordered by name" do
+      member = create(:user, lastname: "Alpha")
+      add_member(delegation, member)
+      expect(members_of(delegation.id)).to eq [member.id.to_s, delegator.id.to_s]
+    end
+
+    it "excludes disabled members" do
+      add_member(delegation, create(:user, account_enabled: false))
+      expect(members_of(delegation.id)).to eq [delegator.id.to_s]
+    end
+
+    it "is empty for a normal user" do
+      expect(members_of(requester.id)).to eq []
+    end
+  end
+
   it "returns all pool-accessible users when term is omitted" do
     grant_pool_access(create(:user), pool)
     result = query(<<~GQL, requester.id, pool_id: pool.id)

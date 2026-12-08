@@ -28,7 +28,9 @@
                   :img256Url {:type String}
                   :isSuspended {:type Boolean}
                   :suspendedReason {:type String}
-                  :delegatorUser {:type :User :resolve :user}}}
+                  :delegatorUser {:type :User :resolve :user}
+                  :delegationMembers {:type (list (non-null :User))
+                                      :resolve :users}}}
   :Model {:fields {:id {:type (non-null :UUID)}
                    :name {:type String}
                    :manufacturer {:type String}
