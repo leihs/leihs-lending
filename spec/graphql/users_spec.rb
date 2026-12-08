@@ -57,6 +57,28 @@ describe "users" do
     expect_graphql_result(result, {users: []})
   end
 
+  it "excludes deactivated users" do
+    grant_pool_access(create(:user, firstname: "Disabled", account_enabled: false), pool)
+    result = search_users("Disabled", requester.id)
+    expect_graphql_result(result, {users: []})
+  end
+
+  it "orders by lastname, firstname" do
+    users = [%w[Bea Zed], %w[Cid Ann], %w[Abe Zed]].map do |first, last|
+      create(:user, firstname: first, lastname: last, login: "ordered-#{first}").tap do |u|
+        grant_pool_access(u, pool)
+      end
+    end
+    ids = search_users("ordered-", requester.id).dig(:data, :users).map { |u| u[:id] }
+    expect(ids).to eq users.values_at(1, 2, 0).map { |u| u.id.to_s }
+  end
+
+  it "returns at most 21 users" do
+    22.times { |i| grant_pool_access(create(:user, login: "many-#{i}"), pool) }
+    result = search_users("many-", requester.id)
+    expect(result.dig(:data, :users).size).to eq 21
+  end
+
   it "returns delegatorUser for a delegation account" do
     delegator = create(:user)
     delegation = create(:user, firstname: "Delegation", delegator_user_id: delegator.id)

@@ -90,8 +90,11 @@
       (->> (mapv #(enrich tx pool-id %)))))
 
 (defn- search
+  "Enabled users with access to the pool, by name. Returns up to 21 rows so the
+  client can tell when more than 20 match."
   [tx pool-id term]
   (-> base-sqlmap
+      (sql/where [:= :users/account_enabled true])
       (sql/where [:exists
                   (-> (sql/select 1)
                       (sql/from :access_rights)
@@ -104,7 +107,8 @@
                     [:ilike :users/lastname (str "%" term "%")]
                     [:ilike :users/login (str "%" term "%")]
                     [:ilike :users/badge_id (str "%" term "%")]]))
-      (sql/limit 20)
+      (sql/order-by :users/lastname :users/firstname :users/id)
+      (sql/limit 21)
       sql-format
       (->> (jdbc-query tx))
       (->> (mapv #(enrich tx pool-id %)))))
