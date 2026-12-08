@@ -144,11 +144,14 @@
 
 (defn get-period
   "For the parent model in the pool over the whole period: quantity available
-  to the user and in total."
-  [{{tx :tx pool-id :pool-id} :request} {:keys [start-date end-date user-id]} {model-id :id}]
+  to the user and in total, the given reservations excluded."
+  [{{tx :tx pool-id :pool-id} :request}
+   {:keys [start-date end-date user-id exclude-reservation-ids]}
+   {model-id :id}]
   (when (jt/before? end-date start-date)
     (throw (ex-info "endDate must not be before startDate" {:status 422})))
-  (res/get-available-quantities tx model-id user-id pool-id start-date end-date nil))
+  (res/get-available-quantities tx model-id user-id pool-id start-date end-date
+                                exclude-reservation-ids))
 
 (defn get-calendar
   "Booking calendar in the pool. For a model (parent): available quantity for

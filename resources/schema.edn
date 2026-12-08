@@ -58,7 +58,8 @@
                                         :description "Availability in the pool over the whole period, for the user's groups."
                                         :args {:startDate {:type (non-null :Date)}
                                                :endDate {:type (non-null :Date)}
-                                               :userId {:type (non-null :UUID)}}
+                                               :userId {:type (non-null :UUID)}
+                                               :excludeReservationIds {:type (list (non-null :UUID))}}
                                         :resolve :period-availability}}}
   :PeriodAvailability {:fields {:availableQuantity {:type (non-null Int)
                                                     :description "Quantity available to the user (general group plus user's groups) over the whole period. Negative = overbooked"}
