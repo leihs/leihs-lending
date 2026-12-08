@@ -1,6 +1,8 @@
 (ns leihs.lending.server.resources.users
   (:require
    [honey.sql :refer [format] :rename {format sql-format}]
+   [com.walmartlabs.lacinia.executor :as executor]
+   [com.walmartlabs.lacinia.selection :as selection]
    [honey.sql.helpers :as sql]
    [leihs.lending.server.resources.suspensions :as suspensions]
    [next.jdbc :refer [execute!]]
@@ -34,11 +36,42 @@
            :is_suspended (boolean suspension)
            :suspended_reason (:suspended_reason suspension))))
 
+(defn delegated-user-id
+  "First non-empty delegated user among the order's or contract's reservations."
+  [tx {:keys [order-id contract-id]}]
+  (-> (sql/select :delegated_user_id)
+      (sql/from :reservations)
+      (sql/where (if order-id
+                   [:= :order_id order-id]
+                   [:= :contract_id contract-id]))
+      (sql/where [:!= :delegated_user_id nil])
+      (sql/limit 1)
+      sql-format
+      (->> (jdbc-query tx))
+      first
+      :delegated_user_id))
+
+(defn- field-name
+  "Qualified name of the resolved field, e.g. `:Order/delegatedUser`."
+  [context]
+  (-> context
+      executor/selection
+      selection/field
+      selection/qualified-name))
+
 (defn get-one
-  [{{tx :tx pool-id :pool-id} :request} {:keys [id]}
-   {:keys [user-id delegator-user-id]}]
-  (when-let [user (get-by-id tx (or id user-id delegator-user-id))]
-    (enrich tx pool-id user)))
+  "By `id` arg; on Order/Contract `delegatedUser` the reservations' delegated
+  user; else the parent's user or delegator."
+  [{{tx :tx pool-id :pool-id} :request :as context} {:keys [id]}
+   {parent-id :id :keys [user-id delegator-user-id]}]
+  (when-let [user-id (case (field-name context)
+                       :Order/delegatedUser
+                       (delegated-user-id tx {:order-id parent-id})
+                       :Contract/delegatedUser
+                       (delegated-user-id tx {:contract-id parent-id})
+                       (or id user-id delegator-user-id))]
+    (some->> (get-by-id tx user-id)
+             (enrich tx pool-id))))
 
 (defn- delegation-members
   "Enabled members of the delegation; empty for normal users."

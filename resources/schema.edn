@@ -141,6 +141,7 @@
                    :createdAt {:type (non-null :DateTime)}
                    :updatedAt {:type (non-null :DateTime)}
                    :user {:type (non-null :User) :resolve :user}
+                   :delegatedUser {:type :User :resolve :user}
                    :reservations {:type (list (non-null :Reservation)) :resolve :reservations}
                    :reservationLines {:type (list (non-null :ReservationLine)) :resolve :reservation-lines}}}
   :Contract {:fields {:id {:type (non-null :UUID)}
@@ -152,6 +153,7 @@
                       :createdAt {:type (non-null :DateTime)}
                       :updatedAt {:type (non-null :DateTime)}
                       :user {:type (non-null :User) :resolve :user}
+                      :delegatedUser {:type :User :resolve :user}
                       :reservations {:type (list (non-null :Reservation)) :resolve :reservations}}}
   :VisitList {:fields {:items {:type (list (non-null :Visit))}
                        :totalCount {:type (non-null Int)}}}
