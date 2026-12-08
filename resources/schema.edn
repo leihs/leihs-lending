@@ -31,6 +31,9 @@
                   :delegatorUser {:type :User :resolve :user}
                   :delegationMembers {:type (list (non-null :User))
                                       :resolve :users}}}
+  :Category {:fields {:id {:type (non-null :UUID)}
+                      :name {:type (non-null String)}
+                      :children {:type (non-null (list (non-null :Category)))}}}
   :Model {:fields {:id {:type (non-null :UUID)}
                    :name {:type String}
                    :manufacturer {:type String}
@@ -179,6 +182,9 @@
   :model {:type :Model
           :args {:id {:type (non-null :UUID)}}
           :resolve :model}
+  :categories {:type (non-null (list (non-null :Category)))
+               :description "Category tree, limited to categories with models lendable in the pool."
+               :resolve :categories}
   :models {:type (non-null (list (non-null :Model)))
            :args {:term {:type String}
                   :categoryId {:type :UUID

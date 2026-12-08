@@ -12,7 +12,7 @@
   (-> (sql/select :*)
       (sql/from :models)))
 
-(defn- where-lendable-in-pool
+(defn where-lendable-in-pool
   "Models with at least one lendable item (see items/where-lendable)."
   [sqlmap pool-id]
   (sql/where sqlmap [:exists
