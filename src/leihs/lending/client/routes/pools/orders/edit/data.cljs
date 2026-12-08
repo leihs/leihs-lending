@@ -256,15 +256,17 @@
 (def model-search-query
   "query ($term: String!, $startDate: Date!, $endDate: Date!, $userId: UUID!) {
      models(term: $term) {
-       id
-       name
-       type
-       isPackage
-       borrowableQuantity
-       periodAvailability(startDate: $startDate, endDate: $endDate,
-                          userId: $userId) {
-         availableQuantity
-         totalAvailableQuantity
+       items {
+         id
+         name
+         type
+         isPackage
+         borrowableQuantity
+         periodAvailability(startDate: $startDate, endDate: $endDate,
+                            userId: $userId) {
+           availableQuantity
+           totalAvailableQuantity
+         }
        }
      }
    }")
@@ -292,7 +294,7 @@
                :items (mapv #(-> (dissoc % :periodAvailability)
                                  (merge (:periodAvailability %))
                                  (assoc :kind :model))
-                            (:models data))}
+                            (get-in data [:models :items]))}
               {:label :templates
                :items (mapv #(assoc % :kind :template) (stub-templates term))}]))))
 
@@ -328,16 +330,18 @@
   "query ($term: String, $categoryId: UUID, $startDate: Date!, $endDate: Date!,
           $userId: UUID!) {
      models(term: $term, categoryId: $categoryId) {
-       id
-       name
-       type
-       isPackage
-       thumbnailUrl
-       borrowableQuantity
-       periodAvailability(startDate: $startDate, endDate: $endDate,
-                          userId: $userId) {
-         availableQuantity
-         totalAvailableQuantity
+       items {
+         id
+         name
+         type
+         isPackage
+         thumbnailUrl
+         borrowableQuantity
+         periodAvailability(startDate: $startDate, endDate: $endDate,
+                            userId: $userId) {
+           availableQuantity
+           totalAvailableQuantity
+         }
        }
      }
    }")
@@ -355,7 +359,7 @@
                             :userId user-id}
                            enabled?)
       (update :data (fn [data]
-                      (some->> (:models data)
+                      (some->> (get-in data [:models :items])
                                (mapv #(-> (dissoc % :periodAvailability)
                                           (merge (:periodAvailability %)))))))))
 
@@ -410,15 +414,17 @@
 (def user-search-query
   "query ($term: String!) {
      users(term: $term) {
-       id
-       firstname
-       lastname
-       email
-       isSuspended
-       delegatorUser {
+       items {
          id
          firstname
          lastname
+         email
+         isSuspended
+         delegatorUser {
+           id
+           firstname
+           lastname
+         }
        }
      }
    }")
@@ -427,7 +433,7 @@
   "Users of the pool matching `term`, the order's user can be swapped to."
   [term enabled?]
   (-> (urql/use-lazy-query user-search-query {:term term} enabled?)
-      (update :data :users)))
+      (update :data #(get-in % [:users :items]))))
 
 (defn delegation-members
   "STUB: the delegation's responsible user as its only member, until the

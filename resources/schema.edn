@@ -160,6 +160,10 @@
                       :reservations {:type (list (non-null :Reservation)) :resolve :reservations}}}
   :VisitList {:fields {:items {:type (list (non-null :Visit))}
                        :totalCount {:type (non-null Int)}}}
+  :UserList {:fields {:items {:type (list (non-null :User))}
+                      :totalCount {:type (non-null Int)}}}
+  :ModelList {:fields {:items {:type (list (non-null :Model))}
+                       :totalCount {:type (non-null Int)}}}
   :OrderList {:fields {:items {:type (list (non-null :Order))}
                        :totalCount {:type (non-null Int)}}}
   :ContractList {:fields {:items {:type (list (non-null :Contract))}
@@ -170,8 +174,10 @@
   :user {:type :User
          :args {:id {:type (non-null :UUID)}}
          :resolve :user}
-  :users {:type (non-null (list (non-null :User)))
-          :args {:term {:type String}}
+  :users {:type (non-null :UserList)
+          :args {:term {:type String}
+                 :page {:type Int}
+                 :perPage {:type Int}}
           :resolve :users}
   :availability {:type (list (non-null :AvailabilityDate))
                  :description "Booking calendar for the reservations (e.g. a multi-selection in an order), for their user's groups."
@@ -185,10 +191,12 @@
   :categories {:type (non-null (list (non-null :Category)))
                :description "Category tree, limited to categories with models lendable in the pool."
                :resolve :categories}
-  :models {:type (non-null (list (non-null :Model)))
+  :models {:type (non-null :ModelList)
            :args {:term {:type String}
                   :categoryId {:type :UUID
-                               :description "Models linked to the category or any of its descendants."}}
+                               :description "Models linked to the category or any of its descendants."}
+                  :page {:type Int}
+                  :perPage {:type Int}}
            :resolve :models}
   :order {:type :Order
           :args {:id {:type (non-null :UUID)}}
