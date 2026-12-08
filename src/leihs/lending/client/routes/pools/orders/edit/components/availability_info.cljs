@@ -1,7 +1,7 @@
 (ns leihs.lending.client.routes.pools.orders.edit.components.availability-info
   (:require
    ["@@/popover" :refer [Popover PopoverContent PopoverTrigger]]
-   ["@@/spinner" :refer [Spinner]]
+   ["@@/skeleton" :refer [Skeleton]]
    ["@@/tooltip" :refer [Tooltip TooltipContent TooltipTrigger]]
    ["lucide-react" :refer [Check TriangleAlert X]]
    ["react-i18next" :refer [useTranslation]]
@@ -99,7 +99,7 @@
 
 (defui AvailabilityInfo
   "Availability of the ordered `quantity` of the `model`: the quantities
-   available, and a status icon opening their details. A spinner while the
+   available, and a status icon opening their details. Skeletons while the
    quantities are nil, an error message when `error?`."
   [{:keys [model quantity available-quantity total-available-quantity error?]}]
   (let [[t] (useTranslation)]
@@ -111,7 +111,11 @@
             (t "common.load-error"))
 
          (nil? available-quantity)
-         ($ Spinner)
+         ($ :<>
+            ($ :div {:class-name "grid w-28 grid-cols-2"}
+               ($ Skeleton {:class-name "h-4 w-6 justify-self-end rounded-sm bg-muted-foreground/15"}))
+            ($ :div {:class-name "flex w-10 justify-center"}
+               ($ Skeleton {:class-name "size-5 rounded-full bg-muted-foreground/15"})))
 
          :else
          ($ :<>

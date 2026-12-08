@@ -13,9 +13,10 @@
   #{"NON_WORKDAY" "HOLIDAY"})
 
 (def ^:private restriction-icons
-  {"NON_WORKDAY" EyeClosed
-   "HOLIDAY" TreePalm
-   "VISITS_CAPACITY_REACHED" TriangleAlert})
+  "Icons of the restrictions, in the order they are shown."
+  [["VISITS_CAPACITY_REACHED" TriangleAlert]
+   ["HOLIDAY" TreePalm]
+   ["NON_WORKDAY" EyeClosed]])
 
 (defn- stepped-date
   "Target of a keyboard navigation key, nil for keys that don't navigate."
@@ -83,19 +84,27 @@
              ($ :span {:class-name "text-muted-foreground/45"} month-label)
              (when-not disabled?
                ($ :span {:class-name "ml-auto flex items-center gap-0.5 pr-1 text-foreground"}
-                  (for [restriction restrictions]
-                    (when-let [icon (restriction-icons restriction)]
-                      ($ Tooltip {:key restriction}
-                         ($ TooltipTrigger {:as-child true}
-                            ($ :span {:data-test-id "calendar-restriction"}
-                               ($ icon {:class-name "size-4"
-                                        :aria-label (label restriction)})))
-                         ($ TooltipContent (label restriction))))))))
+                  (for [[restriction icon] restriction-icons
+                        :when (some #{restriction} restrictions)]
+                    ($ Tooltip {:key restriction}
+                       ($ TooltipTrigger {:as-child true}
+                          ($ :span {:data-test-id "calendar-restriction"}
+                             ($ icon {:class-name "size-4"
+                                      :aria-label (label restriction)})))
+                       ($ TooltipContent (label restriction)))))))
 
           ;; availability
           (when-not disabled?
             ($ :span {:class-name "flex w-full flex-1 flex-col items-center px-1.5 pb-1.5"}
-               (if single-line?
+               (cond
+                 (nil? day)
+                 ($ :span {:class-name (str "animate-pulse bg-muted-foreground/15 "
+                                            (if single-line?
+                                              "mt-2 h-10 w-12 rounded-md"
+                                              "mt-3 size-10 rounded-full"))
+                           :data-test-id "calendar-day-loading"})
+
+                 single-line?
 
                  ;; single-line mode: show available quantities (fulfillability) on this day
                  (let [available-quantity (:availableQuantity day)
@@ -110,6 +119,7 @@
                            total-available-quantity))))
 
                  ;; multi-line mode: icon to indicate whether the total of all reservation lines are fulfillable on this day
+                 :else
                  ($ :span {:class-name "flex flex-1 items-center mb-[10%]"}
                     (if (:available day)
                       ($ CircleCheck {:class-name (str "size-10 stroke-1 " availability-color)
@@ -118,7 +128,8 @@
                                   :data-test-id "calendar-day-unavailable"}))))))))))
 
 (defui BookingCalendar
-  "Grid with 6 x 7 cells showing one month (+ days of adjacent months).
+  "Grid with 6 x 7 cells showing one month (+ days of adjacent months). Days
+   missing from `days` are shown as loading.
    Clicking a date picks it as a one-day range and starts a hover preview;
    clicking another date extends the range to it. Escape ends the preview.
    Days before `min-date` cannot be picked."

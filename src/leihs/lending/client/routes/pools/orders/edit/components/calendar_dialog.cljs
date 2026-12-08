@@ -4,8 +4,6 @@
    ["@@/dialog" :refer [Dialog DialogClose DialogContent DialogDescription
                         DialogFooter DialogHeader DialogTitle]]
    ["@@/input" :refer [Input]]
-   ["@@/select" :refer [Select SelectContent SelectItem SelectTrigger
-                        SelectValue]]
    ["@@/spinner" :refer [Spinner]]
    ["date-fns" :as date-fns]
    ["react-i18next" :refer [useTranslation]]
@@ -78,22 +76,23 @@
         [saving? set-saving!] (uix/use-state false)
 
         today (date-fns/startOfDay (js/Date.))
-        {grid-start :start grid-end :end} (cal/grid-range month)
-        range-variables {:startDate (cal/day-key grid-start)
-                         :endDate (cal/day-key grid-end)}
+        calendar-opts {:pool-id pool-id
+                       :month month
+                       :min-month (date-fns/startOfMonth today)}
 
         model-result (data/use-model-availability
-                      (merge range-variables
-                             {:modelId model-id
-                              :userId (:id user)
-                              :excludeReservationIds reservation-ids})
-                      (and open? single-line?))
+                      (assoc calendar-opts
+                             :variables {:modelId model-id
+                                         :userId (:id user)
+                                         :excludeReservationIds reservation-ids}
+                             :enabled? (and open? single-line?)))
         reservations-result (data/use-reservations-availability
-                             (merge range-variables {:reservationIds reservation-ids})
-                             (and open? (not single-line?)))
-        {days :data ready? :ready? error? :error?} (if single-line?
-                                                     model-result
-                                                     reservations-result)
+                             (assoc calendar-opts
+                                    :variables {:reservationIds reservation-ids}
+                                    :enabled? (and open? (not single-line?))))
+        {:keys [days loading? error?]} (if single-line?
+                                         model-result
+                                         reservations-result)
         {lines-availability :data lines-error? :error?}
         (data/use-lines-availability
          (mapv #(get-in % [:model :id]) merged-lines)
@@ -179,26 +178,15 @@
                                                     n (js/parseInt value)]
                                                 (set-quantity-input! value)
                                                 (when (>= n 1) (set-quantity! n)))
-                                  :on-blur #(set-quantity-input! (str quantity))})))
-                   ;; TODO entitlement groups once the backend exposes them
-                   ($ Select {:value "user" :disabled true}
-                      ($ SelectTrigger {:class-name "w-44"
-                                        :aria-label (t "orders.calendar.borrower")}
-                         ($ SelectValue))
-                      ($ SelectContent
-                         ($ SelectItem {:value "user"} (t "orders.calendar.borrower"))))))
+                                  :on-blur #(set-quantity-input! (str quantity))})))))
 
-             ($ :div {:class-name "relative"}
-                (when-not ready?
-                  ($ :div {:class-name "absolute inset-0 z-10 flex items-center justify-center bg-background/60"
-                           :aria-busy true}
-                     ($ Spinner)))
+             ($ :div {:aria-busy loading?}
                 (if error?
                   ($ :div {:class-name "p-4 text-center text-sm text-error"}
                      (t "common.load-error"))
                   ($ BookingCalendar {:month month
                                       :set-month! set-month!
-                                      :days (cal/index-by-date days)
+                                      :days days
                                       :start-date start-date
                                       :end-date end-date
                                       :on-range-change change-range!

@@ -213,7 +213,6 @@
     "calendar": {
       "title": "Reservation bearbeiten",
       "quantity": "Anzahl",
-      "borrower": "Ausleihende/r",
       "save": "Speichern"
     }
   },

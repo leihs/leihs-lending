@@ -213,7 +213,6 @@
     "calendar": {
       "title": "Edit reservation",
       "quantity": "Quantity",
-      "borrower": "Borrower",
       "save": "Save"
     }
   },

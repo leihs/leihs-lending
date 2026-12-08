@@ -1,7 +1,10 @@
 (ns leihs.lending.client.routes.pools.orders.edit.data
   (:require
+   ["date-fns" :as date-fns]
+   [leihs.lending.client.lib.calendar :as cal]
    [leihs.lending.client.lib.urql :as urql]
-   [promesa.core :as p]))
+   [promesa.core :as p]
+   [uix.core :as uix]))
 
 (def order-query
   "query ($id: UUID!) {
@@ -85,12 +88,73 @@
      }
    }")
 
+(defn- calendar-months
+  "The month shown, followed by the adjacent ones to load ahead, none before
+   `min-month`."
+  [month min-month]
+  (remove #(and min-month (date-fns/isBefore % min-month))
+          [month (date-fns/addMonths month 1) (date-fns/addMonths month -1)]))
+
+(defn- use-calendar-days
+  "Days of the booking calendar (`extract`ed from the `query` result) keyed by
+   date. Loads the grid of one month per request, that of `month` along with
+   the adjacent ones, and keeps them while `enabled?`, `pool-id` and `variables`
+   stay the same. Days not loaded yet are missing from `:days`. Months that failed are
+   requested again once `month` changes."
+  [query extract {:keys [pool-id variables month min-month enabled?]}]
+  (let [[cache set-cache!] (uix/use-state nil)
+        context (pr-str [pool-id variables])
+        months (when (= context (:context cache)) (:months cache))]
+
+    (uix/use-effect
+     (fn []
+       (set-cache! (fn [c]
+                     (if (some (comp :error? val) (:months c))
+                       (update c :months #(into {} (remove (comp :error? val)) %))
+                       c))))
+     [month])
+
+    (uix/use-effect
+     (fn []
+       (if-not enabled?
+         (set-cache! nil)
+         (let [missing (remove #(contains? months (cal/day-key %))
+                               (calendar-months month min-month))
+               fetch! (fn [month]
+                        (let [k (cal/day-key month)
+                              {:keys [start end]} (cal/grid-range month)
+                              store! (fn [entry]
+                                       (set-cache! #(cond-> %
+                                                      (= context (:context %))
+                                                      (assoc-in [:months k] entry))))]
+                          (-> (urql/run-query (urql/make-pool-client pool-id) query
+                                              (assoc variables
+                                                     :startDate (cal/day-key start)
+                                                     :endDate (cal/day-key end)))
+                              (p/then #(store! {:days (extract %)}))
+                              (p/catch #(store! {:error? true})))))]
+           (when (seq missing)
+             (set-cache! (fn [c]
+                           (reduce #(assoc-in %1 [:months (cal/day-key %2)] {})
+                                   (if (= context (:context c)) c {:context context})
+                                   missing)))
+             (run! fetch! missing)))))
+     [enabled? pool-id query extract variables context month min-month months])
+
+    (let [{:keys [days error?]} (get months (cal/day-key month))]
+      {:days (cal/index-by-date (mapcat :days (vals months)))
+       :loading? (and (nil? days) (not error?)
+                      (not (and min-month (date-fns/isBefore month min-month))))
+       :error? (boolean error?)})))
+
+(defn- model-availability-days [data]
+  (-> data :model :availability))
+
 (defn use-model-availability
-  "Loads the booking calendar of a single model, as it looks once the
-   reservations being edited are taken out of it."
-  [variables enabled?]
-  (-> (urql/use-lazy-query model-availability-query variables enabled?)
-      (update :data #(-> % :model :availability))))
+  "Booking calendar of a single model, as it looks once the reservations being
+   edited are taken out of it. See `use-calendar-days`."
+  [opts]
+  (use-calendar-days model-availability-query model-availability-days opts))
 
 (def reservations-availability-query
   "query ($reservationIds: [UUID!]!, $startDate: Date!, $endDate: Date!) {
@@ -106,11 +170,10 @@
    }")
 
 (defn use-reservations-availability
-  "Loads the booking calendar telling whether all the given reservations can be
-   served, day by day."
-  [variables enabled?]
-  (-> (urql/use-lazy-query reservations-availability-query variables enabled?)
-      (update :data :availability)))
+  "Booking calendar telling whether all the given reservations can be served,
+   day by day. See `use-calendar-days`."
+  [opts]
+  (use-calendar-days reservations-availability-query :availability opts))
 
 (defn- lines-availability-query
   "One aliased `model` field per variable name, each with its period
@@ -132,10 +195,11 @@
 (defn use-lines-availability
   "Model id -> availability (`:availableQuantity :totalAvailableQuantity`) of
    the given models over the date range for the user, with the reservations
-   being edited taken out of it."
+   being edited taken out of it. Nil while (re)loading; `:error?` is only set
+   once a request has failed and no other is in flight."
   [model-ids {:keys [start-date end-date user-id exclude-reservation-ids]} enabled?]
   (let [var-names (mapv #(str "m" %) (range (count model-ids)))
-        {:keys [data] :as result}
+        {:keys [data fetching? error?] :as result}
         (urql/use-lazy-query (lines-availability-query var-names)
                              (merge {:startDate start-date
                                      :endDate end-date
@@ -143,11 +207,12 @@
                                      :excludeReservationIds exclude-reservation-ids}
                                     (zipmap (map keyword var-names) model-ids))
                              (and enabled? (seq model-ids)))]
-    (assoc result :data
-           (when data
-             (zipmap model-ids
-                     (map #(get-in data [(keyword %) :periodAvailability])
-                          var-names))))))
+    (assoc result
+           :data (when (and data (not fetching?))
+                   (zipmap model-ids
+                           (map #(get-in data [(keyword %) :periodAvailability])
+                                var-names)))
+           :error? (and error? (not fetching?)))))
 
 (defn- update-lines-mutation
   "One `createModelReservation` per entry of `model-vars` (the variable holding
