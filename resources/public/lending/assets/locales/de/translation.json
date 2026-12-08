@@ -214,8 +214,7 @@
       "title": "Reservation bearbeiten",
       "quantity": "Anzahl",
       "borrower": "Ausleihende/r",
-      "save": "Speichern",
-      "availability-todo": "TODO: Anzeige der Verfügbarkeit"
+      "save": "Speichern"
     }
   },
   "visits": {

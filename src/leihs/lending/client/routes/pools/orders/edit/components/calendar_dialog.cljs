@@ -17,17 +17,38 @@
    [leihs.lending.client.lib.date-utils :refer [date-from-iso]]
    [leihs.lending.client.lib.utils :refer [jc]]
    [leihs.lending.client.provider.action-error-provider :refer [use-show-error]]
+   [leihs.lending.client.routes.pools.orders.edit.components.availability-info
+    :refer [AvailabilityInfo]]
    [leihs.lending.client.routes.pools.orders.edit.data :as data]
    [promesa.core :as p]
    [uix.core :as uix :refer [$ defui]]))
 
+(defn- merge-lines
+  "The lines merged by model, summing their quantities and reservations, in
+   the order of their first occurrence."
+  [lines]
+  (let [groups (group-by #(get-in % [:model :id]) lines)]
+    (->> (distinct (map #(get-in % [:model :id]) lines))
+         (mapv (fn [model-id]
+                 (let [model-lines (get groups model-id)]
+                   (assoc (first model-lines)
+                          :quantity (apply + (map :quantity model-lines))
+                          :reservationIds (vec (mapcat :reservationIds model-lines)))))))))
+
 (defui LineSummary
-  "One of the edited lines, with the quantity it asks for."
-  [{:keys [line]}]
+  "One of the edited lines, with the quantity it asks for and its availability
+   over the chosen date range (nil while loading)."
+  [{:keys [line quantity availability error?]}]
   ($ :div {:class-name "flex items-center gap-3 border-b px-3 py-2 last:border-b-0"
            :data-test-id "calendar-line"}
-     ($ :span {:class-name "w-8 shrink-0 tabular-nums"} (str (:quantity line) "×"))
-     ($ :span {:class-name "font-semibold"} (get-in line [:model :name]))))
+     ($ :span {:class-name "w-8 shrink-0 tabular-nums"} (str quantity "×"))
+     ($ :span {:class-name "font-semibold"} (get-in line [:model :name]))
+     ($ :div {:class-name "ml-auto shrink-0"}
+        ($ AvailabilityInfo {:model (:model line)
+                             :quantity quantity
+                             :available-quantity (:availableQuantity availability)
+                             :total-available-quantity (:totalAvailableQuantity availability)
+                             :error? error?}))))
 
 (defui CalendarDialog
   "Changes the date range — and, for a single model, the quantity — of the
@@ -40,7 +61,9 @@
         show-error! (use-show-error)
         {:keys [pool-id]} (jc (router/useParams))
         user (:user order)
-        single-line (when (= 1 (count lines)) (first lines))
+        merged-lines (merge-lines lines)
+        single-line (when (= 1 (count merged-lines)) (first merged-lines))
+        initial-quantity (or (:quantity single-line) 1)
         model-id (get-in single-line [:model :id])
         single-line? (some? model-id)
         reservation-ids (vec (mapcat :reservationIds lines))
@@ -71,6 +94,14 @@
         {days :data ready? :ready? error? :error?} (if single-line?
                                                      model-result
                                                      reservations-result)
+        {lines-availability :data lines-error? :error?}
+        (data/use-lines-availability
+         (mapv #(get-in % [:model :id]) merged-lines)
+         {:start-date (some-> start-date cal/day-key)
+          :end-date (some-> end-date cal/day-key)
+          :user-id (:id user)
+          :exclude-reservation-ids reservation-ids}
+         (and open? (some? start-date) (some? end-date)))
 
         available? (if single-line?
                      (fn [day] (>= (or (:availableQuantity day) 0) quantity))
@@ -88,7 +119,7 @@
                       (show-month! date))
         save! (fn []
                 (set-saving! true)
-                (-> (data/update-lines! pool-id order lines
+                (-> (data/update-lines! pool-id order merged-lines
                                         {:start-date (cal/day-key start-date)
                                          :end-date (cal/day-key end-date)
                                          :quantity (when single-line? quantity)})
@@ -104,11 +135,10 @@
          (let [from (date-from-iso start-iso)]
            (set-start-date! from)
            (set-end-date! (date-from-iso end-iso))
-           (let [n (or (:quantity single-line) 1)]
-             (set-quantity! n)
-             (set-quantity-input! (str n)))
+           (set-quantity! initial-quantity)
+           (set-quantity-input! (str initial-quantity))
            (set-month! (date-fns/startOfMonth (or from (js/Date.)))))))
-     [open? start-iso end-iso single-line])
+     [open? start-iso end-iso initial-quantity])
 
     ($ Dialog {:open open? :on-open-change set-open!}
        ($ DialogContent {:class-name "flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-[980px]"
@@ -176,12 +206,14 @@
                                       :available? available?
                                       :min-date today})))
 
-             ($ :div {:class-name "grid gap-2"}
-                ($ :div {:class-name "rounded-md border text-sm"}
-                   (for [line lines]
-                     ($ LineSummary {:key (first (:reservationIds line)) :line line})))
-                ($ :p {:class-name "text-sm text-muted-foreground"}
-                   (t "orders.calendar.availability-todo"))))
+             ($ :div {:class-name "rounded-md border text-sm"}
+                (for [line merged-lines
+                      :let [model-id (get-in line [:model :id])]]
+                  ($ LineSummary {:key model-id
+                                  :line line
+                                  :quantity (if single-line? quantity (:quantity line))
+                                  :availability (get lines-availability model-id)
+                                  :error? lines-error?}))))
 
           ($ DialogFooter
              ($ DialogClose {:as-child true}

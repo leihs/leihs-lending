@@ -45,6 +45,22 @@ feature "Edit order" do
       end_date: end_date.to_s)
   end
 
+  def reserve_for_other_user(model, start_date:, end_date:)
+    other_user = create(:user)
+    create(:reservation,
+      user: other_user,
+      inventory_pool: pool,
+      leihs_model: model,
+      order: create(:order, user: other_user, inventory_pool: pool, state: "submitted"),
+      status: "submitted",
+      start_date: start_date.to_s,
+      end_date: end_date.to_s)
+  end
+
+  def calendar_line_of(dialog, model)
+    dialog.find("[data-test-id='calendar-line']", text: model.product)
+  end
+
   def visit_edit_page
     visit "/lending/#{pool.id}/orders/#{order.id}"
     expect(page).to have_css("h1", text: /Edit order\s+Ernst Einmalig/)
@@ -255,6 +271,66 @@ feature "Edit order" do
       expect(reservations.map(&:start_date)).to all(eq(next_monday + 2))
       expect(reservations.map(&:end_date)).to all(eq(next_monday + 3))
     end
+  end
+
+  scenario "merges the selected lines of a model and shows their availability over the picked range" do
+    create(:item, leihs_model: camera, inventory_pool: pool, owner: pool)
+    create_reservation(camera)
+    create_reservation(camera, start_date: next_monday + 7, end_date: next_monday + 8)
+    reserve_for_other_user(camera, start_date: next_monday + 10, end_date: next_monday + 11)
+
+    visit_edit_page
+    all("[data-test-id='select-range']").each(&:click)
+    find("[data-test-id='edit-selection']").click
+
+    dialog = calendar_dialog
+    expect(dialog).to have_css("[data-test-id='calendar-line']", count: 1)
+    line = dialog.find("[data-test-id='calendar-line']")
+    expect(line).to have_content("2×")
+    expect(dialog.find("[data-test-id='calendar-quantity']").value).to eq("2")
+    expect(line.find("[data-test-id='line-available-quantity']")).to have_content(/^2$/)
+    expect(line).to have_css("[data-test-id='line-availability-status'][data-status='ok']")
+
+    pick_range(dialog, next_monday + 10, next_monday + 11)
+    expect(line.find("[data-test-id='line-available-quantity']")).to have_content(/^1$/)
+    expect(line).to have_css("[data-test-id='line-availability-status'][data-status='unavailable']")
+
+    dialog.find("[data-test-id='calendar-quantity']").send_keys(:down)
+    expect(line).to have_content("1×")
+    expect(line).to have_css("[data-test-id='line-availability-status'][data-status='ok']")
+    dialog.find("[data-test-id='calendar-save']").click
+
+    expect(page).not_to have_css("[data-test-id='calendar-dialog']")
+    cameras = reservations_of(camera)
+    expect(cameras.size).to eq(1)
+    expect(cameras.first.start_date).to eq(next_monday + 10)
+    expect(cameras.first.end_date).to eq(next_monday + 11)
+  end
+
+  scenario "updates the availability of each selected model over the picked range" do
+    create_reservation(camera)
+    create_reservation(tripod)
+    reserve_for_other_user(tripod, start_date: next_monday + 10, end_date: next_monday + 11)
+
+    visit_edit_page
+    find("[data-test-id='select-range']").click
+    find("[data-test-id='edit-selection']").click
+
+    dialog = calendar_dialog
+    expect(dialog).to have_css("[data-test-id='calendar-line']", count: 2)
+    [camera, tripod].each do |model|
+      line = calendar_line_of(dialog, model)
+      expect(line.find("[data-test-id='line-available-quantity']")).to have_content(/^1$/)
+      expect(line).to have_css("[data-test-id='line-availability-status'][data-status='ok']")
+    end
+
+    pick_range(dialog, next_monday + 10, next_monday + 11)
+    camera_line = calendar_line_of(dialog, camera)
+    expect(camera_line.find("[data-test-id='line-available-quantity']")).to have_content(/^1$/)
+    expect(camera_line).to have_css("[data-test-id='line-availability-status'][data-status='ok']")
+    tripod_line = calendar_line_of(dialog, tripod)
+    expect(tripod_line.find("[data-test-id='line-available-quantity']")).to have_content(/^0$/)
+    expect(tripod_line).to have_css("[data-test-id='line-availability-status'][data-status='unavailable']")
   end
 
   scenario "cancelling the dialog leaves the reservations untouched" do

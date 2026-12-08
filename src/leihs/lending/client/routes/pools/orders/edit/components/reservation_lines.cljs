@@ -6,10 +6,9 @@
    ["@@/customized/checkbox" :refer [Checkbox]]
    ["@@/dropdown-menu" :refer [DropdownMenu DropdownMenuContent
                                DropdownMenuItem DropdownMenuTrigger]]
-   ["@@/popover" :refer [Popover PopoverContent PopoverTrigger]]
    ["@@/table" :refer [Table TableBody TableCell TableHeader TableRow]]
    ["@@/tooltip" :refer [Tooltip TooltipContent TooltipTrigger]]
-   ["lucide-react" :refer [CalendarArrowUp Check ChevronDown Info TriangleAlert X]]
+   ["lucide-react" :refer [CalendarArrowUp ChevronDown Info]]
    ["react-i18next" :refer [useTranslation]]
    ["sonner" :refer [toast]]
    [leihs.lending.client.components.entities.model-badge :refer [ModelBadge]]
@@ -17,6 +16,8 @@
    [leihs.lending.client.lib.date-utils :refer [date-from-iso duration-days
                                                 format-weekday-date]]
    [leihs.lending.client.lib.utils :refer [cj]]
+   [leihs.lending.client.routes.pools.orders.edit.components.availability-info
+    :refer [AvailabilityInfo]]
    [uix.core :refer [$ defui]]))
 
 (defn line-key
@@ -43,7 +44,7 @@
   [{:keys [date-range selected? toggle! applied? on-apply]}]
   (let [[t] (useTranslation)
         days (duration-days (:start-date date-range) (:end-date date-range))]
-    ($ TableRow {:class-name "bg-muted hover:bg-muted border-muted-foreground/30 [&>td]:py-3"}
+    ($ TableRow {:class-name "bg-muted hover:bg-muted border-muted-foreground/20 [&>td]:py-3"}
        ($ TableCell {:class-name "w-10"}
           ($ Checkbox {:checked selected?
                        :data-test-id "select-range"
@@ -70,86 +71,12 @@
                   ($ CalendarArrowUp)))))
        ($ TableCell {:class-name "text-right text-muted-foreground"}
           (t "orders.edit.ordered"))
-       ($ TableCell {:class-name "text-center text-muted-foreground"}
-          (t "orders.edit.available"))
-       ($ TableCell)
+       ($ TableCell {:class-name "text-muted-foreground"}
+          ($ :div {:class-name "w-28 text-center"}
+             (t "orders.edit.available")))
        ($ TableCell {:class-name "text-right"}
           ($ Badge {:class-name "bg-muted-foreground/60 text-background"}
              (t "orders.duration.days" (cj {:count days})))))))
-
-(defui StatusIcon
-  "Check when the ordered quantity is covered, else a cross."
-  [{:keys [ok? class-name]}]
-  (if ok?
-    ($ Check {:class-name (str "size-5 text-success " class-name)})
-    ($ X {:class-name (str "size-5 text-error " class-name)})))
-
-(defui StatusRow
-  "Row of the availability popover's list, aligned to its columns."
-  [{:keys [class-name children]}]
-  ($ :div {:class-name (str "col-span-3 grid grid-cols-subgrid items-center py-1 border-b " class-name)}
-     children))
-
-(defui AvailabilityStatus
-  "Icon telling whether the line's quantity is available to the user's groups,
-   only by taking items from other groups, or not at all. Opens a popover
-   listing the numbers."
-  [{:keys [model-name quantity available-quantity total-available-quantity borrowable-quantity]}]
-  (let [[t] (useTranslation)
-        difference (- available-quantity quantity)
-        total-difference (- total-available-quantity quantity)
-        [icon class-name status]
-        (cond
-          (<= quantity available-quantity) [Check "text-success" "ok"]
-          (<= quantity total-available-quantity) [Check "text-success" "other-groups"]
-          :else [X "text-error" "unavailable"])]
-    ($ Popover
-       ($ PopoverTrigger {:class-name (str "flex w-full justify-center cursor-pointer " class-name)
-                          :data-test-id "line-availability-status"
-                          :data-status status}
-          ($ icon {:class-name "size-5"}))
-       ($ PopoverContent {:align "end" :class-name "w-[420px] text-sm"}
-          ($ :div {:class-name "font-semibold text-base"} model-name)
-          (when (some? borrowable-quantity)
-            ($ :div {:class-name "text-muted-foreground tabular-nums"}
-               (t "orders.edit.borrowable" (cj {:quantity borrowable-quantity}))))
-          ($ :dl {:class-name "grid grid-cols-[1fr_auto_auto] gap-x-6 mt-3 tabular-nums"}
-             ($ StatusRow {:class-name "border-t"}
-                ($ :dt (t "orders.edit.ordered"))
-                ($ :dd {:class-name "text-right font-bold"} quantity))
-             ($ StatusRow
-                ($ :dt (t "orders.edit.available-in-period"))
-                ($ :dd {:class-name "text-right"} available-quantity)
-                (cond
-                  (neg? available-quantity)
-                  ($ Tooltip
-                     ($ TooltipTrigger {:as-child true}
-                        ($ TriangleAlert {:class-name "size-4 text-error"}))
-                     ($ TooltipContent (t "orders.edit.pre-existing-overbooking")))
-
-                  (not (neg? difference))
-                  ($ StatusIcon {:ok? true})))
-             (when (neg? difference)
-               ($ StatusRow
-                  ($ :dt (t "orders.edit.difference"))
-                  ($ :dd {:class-name "text-right"} difference)
-                  ($ StatusIcon {:ok? false})))
-             (when (> total-available-quantity available-quantity)
-               (let [unneeded-class (when (<= quantity available-quantity)
-                                      " text-muted-foreground/50")]
-                 ($ :<>
-                    ($ StatusRow {:class-name "mt-3 border-t"}
-                       ($ :dt {:class-name unneeded-class}
-                          (t "orders.edit.available-in-other-groups"))
-                       ($ :dd {:class-name (str "text-right" unneeded-class)}
-                          (str "+" (- total-available-quantity available-quantity)))
-                       (when (and (neg? difference) (not (neg? total-difference)))
-                         ($ StatusIcon {:ok? true})))
-                    (when (neg? total-difference)
-                      ($ StatusRow
-                         ($ :dt (t "orders.edit.difference"))
-                         ($ :dd {:class-name "text-right"} total-difference)
-                         ($ StatusIcon {:ok? false})))))))))))
 
 (defui DeleteMenuItem
   "Menu item deleting reservations. Disabled when `blocked?` (it would delete all
@@ -190,23 +117,11 @@
        ($ TableCell {:class-name "w-24 min-w-24 text-right font-bold tabular-nums"
                      :data-test-id "line-quantity"}
           quantity)
-       ($ TableCell {:class-name "w-28 min-w-28"}
-          ($ :div {:class-name "grid grid-cols-2 tabular-nums"}
-             ($ :span {:class-name "text-right"
-                       :data-test-id "line-available-quantity"}
-                availableQuantity)
-             (when (> totalAvailableQuantity availableQuantity)
-               ($ :span {:class-name (str "text-right pr-2"
-                                          (when (<= quantity availableQuantity)
-                                            " text-muted-foreground/50"))
-                         :data-test-id "line-total-available-quantity"}
-                  (str "+" (- totalAvailableQuantity availableQuantity))))))
-       ($ TableCell {:class-name "w-10"}
-          ($ AvailabilityStatus {:model-name (:name model)
-                                 :quantity quantity
-                                 :available-quantity availableQuantity
-                                 :total-available-quantity totalAvailableQuantity
-                                 :borrowable-quantity (:borrowableQuantity model)}))
+       ($ TableCell {:class-name "w-38 min-w-38"}
+          ($ AvailabilityInfo {:model model
+                               :quantity quantity
+                               :available-quantity availableQuantity
+                               :total-available-quantity totalAvailableQuantity}))
        ($ TableCell {:class-name "text-right"}
           ($ ButtonGroup {:class-name "ml-auto"}
              ($ Button {:variant "outline"
@@ -251,8 +166,8 @@
          (for [date-range groups
                :let [line-keys (map line-key (:lines date-range))]]
            ($ :div {:key (str (:start-date date-range) "_" (:end-date date-range))}
-              ($ Table
-                 ($ TableHeader {:class-name "[&_tr]:border-b-[2.5px]"}
+              ($ Table {:class-name "outline -outline-offset-1 outline-muted-foreground/20"}
+                 ($ TableHeader
                     ($ RangeRow {:date-range date-range
                                  :selected? (every? selected line-keys)
                                  :toggle! #(toggle-many! line-keys %)
@@ -261,7 +176,7 @@
                                  :on-apply (when several?
                                              #(on-apply-range (:start-date date-range)
                                                               (:end-date date-range)))}))
-                 ($ TableBody {:class-name "outline -outline-offset-1 outline-muted-foreground/20"}
+                 ($ TableBody
                     (for [line (:lines date-range)]
                       ($ LineRow {:key (line-key line)
                                   :line line

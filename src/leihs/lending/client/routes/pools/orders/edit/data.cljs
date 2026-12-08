@@ -112,6 +112,43 @@
   (-> (urql/use-lazy-query reservations-availability-query variables enabled?)
       (update :data :availability)))
 
+(defn- lines-availability-query
+  "One aliased `model` field per variable name, each with its period
+   availability. Selects `__typename` too, keeping the query valid without
+   models."
+  [model-var-names]
+  (str "query ($startDate: Date!, $endDate: Date!, $userId: UUID!,"
+       " $excludeReservationIds: [UUID!]"
+       (apply str (map #(str ", $" % ": UUID!") model-var-names))
+       ") {\n  __typename\n"
+       (apply str (map #(str "  " % ": model(id: $" % ") {"
+                             " periodAvailability(startDate: $startDate,"
+                             " endDate: $endDate, userId: $userId,"
+                             " excludeReservationIds: $excludeReservationIds)"
+                             " { availableQuantity totalAvailableQuantity } }\n")
+                       model-var-names))
+       "}"))
+
+(defn use-lines-availability
+  "Model id -> availability (`:availableQuantity :totalAvailableQuantity`) of
+   the given models over the date range for the user, with the reservations
+   being edited taken out of it."
+  [model-ids {:keys [start-date end-date user-id exclude-reservation-ids]} enabled?]
+  (let [var-names (mapv #(str "m" %) (range (count model-ids)))
+        {:keys [data] :as result}
+        (urql/use-lazy-query (lines-availability-query var-names)
+                             (merge {:startDate start-date
+                                     :endDate end-date
+                                     :userId user-id
+                                     :excludeReservationIds exclude-reservation-ids}
+                                    (zipmap (map keyword var-names) model-ids))
+                             (and enabled? (seq model-ids)))]
+    (assoc result :data
+           (when data
+             (zipmap model-ids
+                     (map #(get-in data [(keyword %) :periodAvailability])
+                          var-names))))))
+
 (defn- update-lines-mutation
   "One `createModelReservation` per entry of `model-vars` (the variable holding
    its model), followed by deleting the replaced reservations. Mutation fields

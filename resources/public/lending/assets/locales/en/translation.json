@@ -214,8 +214,7 @@
       "title": "Edit reservation",
       "quantity": "Quantity",
       "borrower": "Borrower",
-      "save": "Save",
-      "availability-todo": "TODO: display of availability"
+      "save": "Save"
     }
   },
   "visits": {
