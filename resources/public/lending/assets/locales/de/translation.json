@@ -21,7 +21,7 @@
       },
       "user-popover": {
         "badge": "Badge {{badgeId}}",
-        "suspended": "Benutzer gesperrt"
+        "suspended": "Benutzer:in gesperrt"
       }
     },
     "filters": {
@@ -230,8 +230,8 @@
     },
     "verification": {
       "none": "Nicht visierungspflichtig",
-      "user": "Benutzer",
-      "user-and-model": "Benutzer und Modell"
+      "user": "Benutzer:in",
+      "user-and-model": "Benutzer:in und Modell"
     },
     "table": {
       "name": "Name",
