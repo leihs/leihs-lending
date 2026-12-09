@@ -4,7 +4,7 @@ generate_tasks:
 task_defaults:
   traits:
     mise: true
-    'PostgreSQL 15': true
+    'PostgreSQL 18': true
   include:
     - path: cider-ci/task-components/database.yml
       submodule: [database]
@@ -32,6 +32,6 @@ task_defaults:
         set -euo pipefail
         mkdir -p log
         unset PGPORT; unset PGUSER
-        PGPORT=${PG15PORT} PGUSER=${PG15USER} \
+        PGPORT=${PG18PORT} PGUSER=${PG18USER} \
           DB_NAME=${LEIHS_DATABASE_NAME} \
           ./bin/rspec $CIDER_CI_TASK_FILE

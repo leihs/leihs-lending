@@ -23,4 +23,4 @@ tasks:
             script_key: lending-ruby-bundle
         body: |
           #!/usr/bin/env bash
-          PGPORT=${PG15PORT} PGUSER=${PG15USER} ./cider-ci/generators/bin/feature-tasks-check
+          PGPORT=${PG18PORT} PGUSER=${PG18USER} ./cider-ci/generators/bin/feature-tasks-check
