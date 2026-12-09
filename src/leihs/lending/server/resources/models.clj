@@ -113,7 +113,7 @@
                                              (str "%" token "%")]))
                                sqlmap
                                (remove str/blank? (str/split (str/trim (or term "")) #"\s+"))))
-                 (sql/order-by :models.name)
+                 (sql/order-by :models.name :models.id)
                  (sql/limit per-page)
                  (sql/offset (* (dec page) per-page))
                  sql-format
