@@ -23,6 +23,11 @@
            lastname
          }
        }
+       delegatedUser {
+         id
+         firstname
+         lastname
+       }
        reservationLines {
          quantity
          availableQuantity
@@ -51,13 +56,6 @@
       (if-let [order (:order data)]
         {:order order}
         (throw (js/Response. nil #js {:status 404 :statusText "Order not found"}))))))
-
-(defn delegated-user
-  "STUB: a placeholder for a delegation, until the backend provides the order's
-   delegated user."
-  [order]
-  (when (get-in order [:user :delegatorUser])
-    {:firstname "Delegated" :lastname "user – stub"}))
 
 (def model-image-query
   "query ($id: UUID!) {
@@ -298,38 +296,46 @@
               {:label :templates
                :items (mapv #(assoc % :kind :template) (stub-templates term))}]))))
 
-(defn- stub-category [name & children]
-  {:id (str "stub-category-" name)
-   :name name
-   :stub? true
-   :children (vec children)})
-
-(def ^:private stub-category-tree
-  [(stub-category "Audio"
-                  (stub-category "Kopfhörer")
-                  (stub-category "Lautsprecher"
-                                 (stub-category "Aktivlautsprecher")
-                                 (stub-category "Passivlautsprecher"))
-                  (stub-category "Mikrophone"))
-   (stub-category "Audio & Video Verteiler"
-                  (stub-category "Kabel"))
-   (stub-category "AV Produktionshilfsmittel"
-                  (stub-category "Stative"))
-   (stub-category "Beleuchtungstechnik"
-                  (stub-category "Scheinwerfer"))
-   (stub-category "Campus Card")
-   (stub-category "Effektgeräte Veranstaltungstechnik")])
+(def category-tree-query
+  "Category tree nested 6 levels deep; deeper categories are cut off."
+  "fragment CategoryFields on Category {
+     id
+     name
+   }
+   query {
+     categories {
+       ...CategoryFields
+       children {
+         ...CategoryFields
+         children {
+           ...CategoryFields
+           children {
+             ...CategoryFields
+             children {
+               ...CategoryFields
+               children {
+                 ...CategoryFields
+               }
+             }
+           }
+         }
+       }
+     }
+   }")
 
 (defn use-category-tree
-  "STUB: a fixed category tree (`:id :name :children`), until the backend
-   provides the pool's categories."
+  "The pool's category tree (`:id :name :children`), limited to categories
+   with lendable models."
   []
-  {:data stub-category-tree :ready? true :error? false})
+  (-> (urql/use-lazy-query category-tree-query {} true)
+      (update :data :categories)))
 
 (def catalog-models-query
-  "query ($term: String, $categoryId: UUID, $startDate: Date!, $endDate: Date!,
-          $userId: UUID!) {
-     models(term: $term, categoryId: $categoryId) {
+  "query ($term: String, $categoryId: UUID, $page: Int, $perPage: Int,
+          $startDate: Date!, $endDate: Date!, $userId: UUID!) {
+     models(term: $term, categoryId: $categoryId, page: $page,
+            perPage: $perPage) {
+       totalCount
        items {
          id
          name
@@ -346,22 +352,28 @@
      }
    }")
 
+(def catalog-page-size 20)
+
 (defn use-catalog-models
-  "Models of the `category` (with its descendants) matching `term`, with their
-   availability over the date range for the user. Stub categories are ignored
-   (see `use-category-tree`)."
-  [term category {:keys [start-date end-date user-id]} enabled?]
+  "Page `page` (1-based, `catalog-page-size` models) of the `category` (with its
+   descendants) matching `term`, as `{:items :total-count}`, with the models'
+   availability over the date range for the user."
+  [term category page {:keys [start-date end-date user-id]} enabled?]
   (-> (urql/use-lazy-query catalog-models-query
                            {:term term
-                            :categoryId (when-not (:stub? category) (:id category))
+                            :categoryId (:id category)
+                            :page page
+                            :perPage catalog-page-size
                             :startDate start-date
                             :endDate end-date
                             :userId user-id}
                            enabled?)
-      (update :data (fn [data]
-                      (some->> (get-in data [:models :items])
-                               (mapv #(-> (dissoc % :periodAvailability)
-                                          (merge (:periodAvailability %)))))))))
+      (update :data (fn [{:keys [models]}]
+                      (when models
+                        {:items (mapv #(-> (dissoc % :periodAvailability)
+                                           (merge (:periodAvailability %)))
+                                      (:items models))
+                         :total-count (:totalCount models)})))))
 
 (def create-model-reservation-mutation
   "mutation ($orderId: UUID!, $userId: UUID!, $modelId: UUID!,
@@ -435,11 +447,23 @@
   (-> (urql/use-lazy-query user-search-query {:term term} enabled?)
       (update :data #(get-in % [:users :items]))))
 
-(defn delegation-members
-  "STUB: the delegation's responsible user as its only member, until the
-   backend provides the members."
-  [delegation]
-  (some-> (:delegatorUser delegation) vector))
+(def delegation-members-query
+  "query ($id: UUID!) {
+     user(id: $id) {
+       id
+       delegationMembers {
+         id
+         firstname
+         lastname
+       }
+     }
+   }")
+
+(defn use-delegation-members
+  "Enabled members of the delegation, incl. its responsible user."
+  [delegation-id enabled?]
+  (-> (urql/use-lazy-query delegation-members-query {:id delegation-id} enabled?)
+      (update :data #(get-in % [:user :delegationMembers]))))
 
 (def swap-user-mutation
   "mutation ($id: UUID!, $userId: UUID!, $delegatedUserId: UUID) {

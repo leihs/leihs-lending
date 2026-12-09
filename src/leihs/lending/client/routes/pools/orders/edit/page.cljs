@@ -37,7 +37,7 @@
         {:keys [order]} (router/useLoaderData)
         user (:user order)
         name (str (:firstname user) " " (:lastname user))
-        delegated-user (edit-data/delegated-user order)
+        delegated-user (:delegatedUser order)
         purpose (:purpose order)
         submitted? (= (:state order) "SUBMITTED")
         stub! #(.. toast (message (t "orders.actions.not-available")))

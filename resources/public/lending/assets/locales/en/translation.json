@@ -153,16 +153,20 @@
       "reset-filters": "Reset filters",
       "current-model": "Current model",
       "select": "Select",
-      "subcategories": "Subcategories of {{name}}"
+      "subcategories": "Subcategories of {{name}}",
+      "load-more": "Load more",
+      "models-count": "{{loaded}} of {{total}} models"
     },
     "swap-user-dialog": {
       "current-user": "Current",
       "new-user": "New",
       "search-placeholder": "Search …",
       "delegation": "Delegation",
+      "user": "User",
       "delegated-user": "Contact person",
       "delegated-user-placeholder": "Select a member",
-      "same-user": "Already selected"
+      "same-user": "Already selected",
+      "no-members": "This delegation has no active members"
     },
     "approve-dialog": {
       "title": "Approve order",

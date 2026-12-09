@@ -223,6 +223,16 @@
   environment_variables:
     FEATURE_NAME: "Order catalog dialog 05"
     FEATURE: './spec/features/orders/catalog_spec.rb[1:5]'
+'./spec/features/orders/catalog_spec.rb[1:6]':
+  name: "Order catalog dialog 06"
+  environment_variables:
+    FEATURE_NAME: "Order catalog dialog 06"
+    FEATURE: './spec/features/orders/catalog_spec.rb[1:6]'
+'./spec/features/orders/catalog_spec.rb[1:7]':
+  name: "Order catalog dialog 07"
+  environment_variables:
+    FEATURE_NAME: "Order catalog dialog 07"
+    FEATURE: './spec/features/orders/catalog_spec.rb[1:7]'
 './spec/features/orders/edit_spec.rb[1:1]':
   name: "Edit order 01"
   environment_variables:
@@ -528,6 +538,16 @@
   environment_variables:
     FEATURE_NAME: "Swap order user 05"
     FEATURE: './spec/features/orders/swap_user_spec.rb[1:5]'
+'./spec/features/orders/swap_user_spec.rb[1:6]':
+  name: "Swap order user 06"
+  environment_variables:
+    FEATURE_NAME: "Swap order user 06"
+    FEATURE: './spec/features/orders/swap_user_spec.rb[1:6]'
+'./spec/features/orders/swap_user_spec.rb[1:7]':
+  name: "Swap order user 07"
+  environment_variables:
+    FEATURE_NAME: "Swap order user 07"
+    FEATURE: './spec/features/orders/swap_user_spec.rb[1:7]'
 './spec/features/sign_in_out_spec.rb[1:1]':
   name: "Sign-in / Sign-out 01"
   environment_variables:

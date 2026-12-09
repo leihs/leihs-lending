@@ -153,16 +153,20 @@
       "reset-filters": "Filter zurücksetzen",
       "current-model": "Aktuelles Modell",
       "select": "Auswählen",
-      "subcategories": "Unterkategorien von {{name}}"
+      "subcategories": "Unterkategorien von {{name}}",
+      "load-more": "Mehr laden",
+      "models-count": "{{loaded}} von {{total}} Modellen"
     },
     "swap-user-dialog": {
       "current-user": "Aktuell",
       "new-user": "Neu",
       "search-placeholder": "Suchen …",
       "delegation": "Delegation",
+      "user": "Benutzer:in",
       "delegated-user": "Kontaktperson",
       "delegated-user-placeholder": "Mitglied auswählen",
-      "same-user": "Bereits ausgewählt"
+      "same-user": "Bereits ausgewählt",
+      "no-members": "Diese Delegation hat keine aktiven Mitglieder"
     },
     "approve-dialog": {
       "title": "Bestellung genehmigen",

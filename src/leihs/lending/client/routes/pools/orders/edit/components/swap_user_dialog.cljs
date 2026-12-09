@@ -9,7 +9,7 @@
    ["@@/label" :refer [Label]]
    ["@@/select" :refer [Select SelectContent SelectItem SelectTrigger
                         SelectValue]]
-   ["lucide-react" :refer [Search UserX Users]]
+   ["lucide-react" :refer [Search User UserX Users]]
    ["react-i18next" :refer [useTranslation]]
    ["react-router" :as router]
    [clojure.string :as str]
@@ -23,6 +23,17 @@
 (defn- full-name [user]
   (str (:firstname user) " " (:lastname user)))
 
+(defui ^:private UserIcon
+  "Icon telling a delegation from a plain user."
+  [{:keys [user]}]
+  (let [[t] (useTranslation)
+        delegation? (some? (:delegatorUser user))]
+    ($ (if delegation? Users User)
+       {:class-name "size-4 shrink-0 text-muted-foreground"
+        :aria-label (t (if delegation?
+                         "orders.swap-user-dialog.delegation"
+                         "orders.swap-user-dialog.user"))})))
+
 (defui UserItem
   [{:keys [user]}]
   (let [[t] (useTranslation)]
@@ -30,9 +41,7 @@
                      :class-name "justify-between gap-4 pr-2"
                      :data-test-id "user-search-item"}
        ($ :span {:class-name "flex items-center gap-2"}
-          (when (:delegatorUser user)
-            ($ Users {:class-name "size-4 text-muted-foreground"
-                      :aria-label (t "orders.swap-user-dialog.delegation")}))
+          ($ UserIcon {:user user})
           ($ :span {:class-name "font-medium"} (full-name user))
           (when (:email user)
             ($ :span {:class-name "text-xs text-muted-foreground"} (:email user))))
@@ -81,27 +90,60 @@
              (fn [user]
                ($ UserItem {:key (:id user) :user user})))))))
 
+(defui ^:private DelegatedUserSelect
+  "Picks the delegation member the order is for."
+  [{:keys [members ready? value on-change]}]
+  (let [[t] (useTranslation)]
+    ($ :div {:class-name "grid gap-2"}
+       ($ Label (t "orders.swap-user-dialog.delegated-user"))
+       (if (and ready? (empty? members))
+         ($ :span {:class-name "text-sm text-error"
+                   :data-test-id "swap-user-no-members"}
+            (t "orders.swap-user-dialog.no-members"))
+         ($ Select {:value (or value "")
+                    :disabled (not ready?)
+                    :onValueChange on-change}
+            ($ SelectTrigger {:class-name "w-full"
+                              :data-test-id "swap-user-delegated-user"}
+               ($ SelectValue {:placeholder (t "orders.swap-user-dialog.delegated-user-placeholder")}))
+            ($ SelectContent
+               (for [member members]
+                 ($ SelectItem {:key (:id member) :value (:id member)}
+                    (full-name member)))))))))
+
 (defui SwapUserDialog
   "Hands the order over to another user, and for a delegation to one of its
-   members."
+   members. An order of a delegation starts with the delegation selected, so
+   just its member can be changed."
   [{:keys [order open? set-open!]}]
   (let [[t] (useTranslation)
         show-error! (use-show-error)
         {:keys [pool-id]} (jc (router/useParams))
         revalidator (router/useRevalidator)
+        current-user-id (get-in order [:user :id])
+        current-delegated-user-id (get-in order [:delegatedUser :id])
         [user set-user!] (uix/use-state nil)
-        [delegated-user-id set-delegated-user-id!] (uix/use-state nil)
+        [chosen-member-id set-chosen-member-id!] (uix/use-state nil)
         [saving? set-saving!] (uix/use-state false)
         delegation? (some? (:delegatorUser user))
-        members (when delegation? (data/delegation-members user))
+        same-user? (= (:id user) current-user-id)
+        members-result (data/use-delegation-members (:id user) delegation?)
+        members-ready? (and (:ready? members-result) (not (:fetching? members-result)))
+        members (when members-ready? (:data members-result))
+        delegated-user-id (or chosen-member-id
+                              (when (and same-user?
+                                         (some #(= (:id %) current-delegated-user-id) members))
+                                current-delegated-user-id)
+                              (when (= 1 (count members)) (:id (first members))))
+        unchanged? (and same-user?
+                        (or (not delegation?)
+                            (= delegated-user-id current-delegated-user-id)))
+        valid? (and user
+                    (not unchanged?)
+                    (or (not delegation?) delegated-user-id))
         select-user! (fn [user]
                        (set-user! user)
-                       (set-delegated-user-id! (some-> (data/delegation-members user)
-                                                       first :id)))
-        same-user? (= (:id user) (get-in order [:user :id]))
-        valid? (and user
-                    (not same-user?)
-                    (or (not delegation?) delegated-user-id))
+                       (set-chosen-member-id! nil))
         save! (fn []
                 (set-saving! true)
                 (-> (data/swap-user! pool-id (:id order) (:id user)
@@ -115,8 +157,8 @@
     (uix/use-effect
      (fn []
        (when open?
-         (set-user! nil)
-         (set-delegated-user-id! nil)))
+         (set-user! (when (get-in order [:user :delegatorUser]) (:user order)))
+         (set-chosen-member-id! nil)))
      [open?])
 
     ($ Dialog {:open open? :on-open-change set-open!}
@@ -129,34 +171,30 @@
 
              ($ :div {:class-name "grid gap-2"}
                 ($ Label (t "orders.swap-user-dialog.current-user"))
-                ($ :span (full-name (:user order))))
+                ($ :span {:data-test-id "swap-user-current"}
+                   (full-name (:user order))
+                   (when-let [delegated-user (:delegatedUser order)]
+                     (str " (" (full-name delegated-user) ")"))))
 
              ($ :div {:class-name "grid gap-2"}
                 ($ Label (t "orders.swap-user-dialog.new-user"))
                 (when user
                   ($ :span {:class-name "flex items-center gap-2"
                             :data-test-id "swap-user-selected"}
-                     (when delegation? ($ Users {:class-name "size-4 text-muted-foreground"}))
+                     ($ UserIcon {:user user})
                      ($ :span {:class-name "font-medium"} (full-name user))
                      (when (:isSuspended user)
                        ($ UserX {:class-name "size-4 text-error"}))))
-                (when same-user?
+                (when (and same-user? (not delegation?))
                   ($ :span {:class-name "text-sm text-error"}
                      (t "orders.swap-user-dialog.same-user")))
                 ($ UserSearchField {:on-select select-user!}))
 
              (when delegation?
-               ($ :div {:class-name "grid gap-2"}
-                  ($ Label (t "orders.swap-user-dialog.delegated-user"))
-                  ($ Select {:value (or delegated-user-id "")
-                             :onValueChange set-delegated-user-id!}
-                     ($ SelectTrigger {:class-name "w-full"
-                                       :data-test-id "swap-user-delegated-user"}
-                        ($ SelectValue {:placeholder (t "orders.swap-user-dialog.delegated-user-placeholder")}))
-                     ($ SelectContent
-                        (for [member members]
-                          ($ SelectItem {:key (:id member) :value (:id member)}
-                             (full-name member)))))))
+               ($ DelegatedUserSelect {:members members
+                                       :ready? members-ready?
+                                       :value delegated-user-id
+                                       :on-change set-chosen-member-id!}))
 
              ($ DialogFooter
                 ($ DialogClose {:as-child true}

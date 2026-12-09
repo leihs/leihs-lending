@@ -120,6 +120,55 @@ feature "Order catalog dialog" do
     expect(dialog).to have_content("No results")
   end
 
+  scenario "lists the models of the selected category and its descendants" do
+    create_reservation(camera)
+    audio = create(:category, name: "Audio")
+    speakers = create(:category, name: "Lautsprecher")
+    lighting = create(:category, name: "Beleuchtung")
+    ModelGroupLink.create(parent_id: audio.id, child_id: speakers.id)
+    ModelLink.create(model_group_id: speakers.id, model_id: lendable_model("Lautsprecher Box").id)
+    ModelLink.create(model_group_id: lighting.id, model_id: lendable_model("Scheinwerfer").id)
+
+    visit_edit_page
+    dialog = open_swap_model_dialog(camera)
+    tree = dialog.find("[data-test-id='category-tree']")
+    expect(tree).not_to have_content("Lautsprecher")
+
+    tree.find("[data-test-id='category']", text: "Audio").click
+    expect(catalog_model(dialog, "Lautsprecher Box")).to be_present
+    expect(dialog).not_to have_css("[data-test-id='catalog-model']", text: "Scheinwerfer")
+
+    tree.find("[data-test-id='category-toggle']").click
+    tree.find("[data-test-id='category']", text: "Lautsprecher").click
+    expect(catalog_model(dialog, "Lautsprecher Box")).to be_present
+    expect(dialog).not_to have_css("[data-test-id='catalog-model']", text: "Kamera")
+
+    tree.find("[data-test-id='category']", text: "Beleuchtung").click
+    expect(catalog_model(dialog, "Scheinwerfer")).to be_present
+    expect(dialog).not_to have_css("[data-test-id='catalog-model']", text: "Lautsprecher Box")
+  end
+
+  scenario "loads further models on demand" do
+    create_reservation(camera)
+    (1..25).each { |i| lendable_model(format("Kabel %02d", i)) }
+
+    visit_edit_page
+    dialog = open_swap_model_dialog(camera)
+    filter_models(dialog, "Kabel")
+    expect(dialog).to have_css("[data-test-id='catalog-model']", count: 20)
+    expect(dialog.find("[data-test-id='catalog-models-count']")).to have_content("20 of 25 models")
+
+    dialog.find("[data-test-id='catalog-load-more']").click
+    expect(dialog).to have_css("[data-test-id='catalog-model']", count: 25)
+    expect(catalog_model(dialog, "Kabel 25")).to be_present
+    expect(dialog.find("[data-test-id='catalog-models-count']")).to have_content("25 of 25 models")
+    expect(dialog).not_to have_css("[data-test-id='catalog-load-more']")
+
+    filter_models(dialog, "Kabel 25")
+    expect(dialog).to have_css("[data-test-id='catalog-model']", count: 1)
+    expect(dialog).not_to have_css("[data-test-id='catalog-load-more']")
+  end
+
   scenario "cancelling the swap leaves the line untouched" do
     create_reservation(camera)
     lendable_model("Stativ")

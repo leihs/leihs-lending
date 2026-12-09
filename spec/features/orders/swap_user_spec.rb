@@ -39,6 +39,20 @@ feature "Swap order user" do
     )
   end
 
+  def add_member(delegation, user)
+    database[:delegations_direct_users].insert(
+      id: SecureRandom.uuid, delegation_id: delegation.id, user_id: user.id
+    )
+  end
+
+  # Opened by keyboard: Radix ignores a click on an option rendered over the trigger
+  def choose_member(dialog, name)
+    dialog.find("[data-test-id='swap-user-delegated-user']").send_keys(:space)
+    find("[role='option']", text: name).click
+    expect(page).not_to have_css("[role='listbox']")
+    expect(dialog.find("[data-test-id='swap-user-delegated-user']")).to have_content(name)
+  end
+
   def reservations
     Reservation.where(order_id: order.id).all
   end
@@ -101,6 +115,70 @@ feature "Swap order user" do
     expect(page).to have_css("h1", text: /Edit order\s+Filmklasse/)
     expect(Order[order.id].user_id).to eq(delegation.id)
     expect(reservations.map(&:delegated_user_id)).to all(eq(responsible.id))
+  end
+
+  scenario "a delegation with several members requires choosing the contact person" do
+    responsible = create(:user, firstname: "Ruth", lastname: "Rahmen")
+    member = create(:user, firstname: "Anna", lastname: "Abend")
+    delegation = create(:user, firstname: "Filmklasse", lastname: nil,
+      delegator_user_id: responsible.id)
+    add_member(delegation, member)
+    grant_pool_access(delegation, pool, role: "customer")
+
+    visit_edit_page
+    dialog = open_swap_user_dialog
+    search_user(dialog, "Filmklasse")
+    user_search_item("Filmklasse").click
+
+    expect(dialog.find("[data-test-id='swap-user-delegated-user']")).to have_content("Select a member")
+    expect(dialog.find("[data-test-id='swap-order-user-submit']")).to be_disabled
+
+    choose_member(dialog, "Anna Abend")
+    dialog.find("[data-test-id='swap-order-user-submit']").click
+
+    expect(page).not_to have_css("[data-test-id='swap-order-user-dialog']")
+    expect(find("[data-test-id='order-delegated-user']")).to have_content("(Anna Abend)")
+    expect(reservations.map(&:delegated_user_id)).to all(eq(member.id))
+  end
+
+  scenario "changes only the contact person of the order's delegation" do
+    responsible = create(:user, firstname: "Ruth", lastname: "Rahmen")
+    member = create(:user, firstname: "Anna", lastname: "Abend")
+    delegation = create(:user, firstname: "Filmklasse", lastname: nil,
+      delegator_user_id: responsible.id)
+    add_member(delegation, member)
+    grant_pool_access(delegation, pool, role: "customer")
+    delegation_order = create(:order, user: delegation, inventory_pool: pool,
+      state: "submitted", purpose: "Film shoot")
+    create(:reservation,
+      user: delegation,
+      delegated_user_id: responsible.id,
+      inventory_pool: pool,
+      leihs_model: camera,
+      order: delegation_order,
+      status: "submitted",
+      start_date: next_monday.to_s,
+      end_date: (next_monday + 4).to_s)
+
+    visit "/lending/#{pool.id}/orders/#{delegation_order.id}"
+    expect(page).to have_css("h1", text: /Edit order\s+Filmklasse/)
+    expect(find("[data-test-id='order-delegated-user']")).to have_content("(Ruth Rahmen)")
+
+    dialog = open_swap_user_dialog
+    expect(dialog.find("[data-test-id='swap-user-current']")).to have_content("Filmklasse (Ruth Rahmen)")
+    expect(dialog.find("[data-test-id='swap-user-selected']")).to have_content("Filmklasse")
+    expect(dialog).not_to have_content("Already selected")
+    expect(dialog.find("[data-test-id='swap-user-delegated-user']")).to have_content("Ruth Rahmen")
+    expect(dialog.find("[data-test-id='swap-order-user-submit']")).to be_disabled
+
+    choose_member(dialog, "Anna Abend")
+    dialog.find("[data-test-id='swap-order-user-submit']").click
+
+    expect(page).not_to have_css("[data-test-id='swap-order-user-dialog']")
+    expect(find("[data-test-id='order-delegated-user']")).to have_content("(Anna Abend)")
+    expect(Order[delegation_order.id].user_id).to eq(delegation.id)
+    expect(Reservation.where(order_id: delegation_order.id).map(&:delegated_user_id))
+      .to all(eq(member.id))
   end
 
   scenario "finds only users with access to the pool" do
