@@ -158,6 +158,7 @@
       "models-count": "{{loaded}} of {{total}} models"
     },
     "swap-user-dialog": {
+      "description": "Hand the order over to another user or delegation",
       "current-user": "Current",
       "new-user": "New",
       "search-placeholder": "Search …",

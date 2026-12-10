@@ -3,8 +3,8 @@
    ["@@/combobox" :refer [Combobox ComboboxContent ComboboxEmpty ComboboxInput
                           ComboboxItem ComboboxList]]
    ["@@/customized/button" :refer [Button]]
-   ["@@/dialog" :refer [Dialog DialogClose DialogContent DialogFooter
-                        DialogHeader DialogTitle]]
+   ["@@/dialog" :refer [Dialog DialogClose DialogContent DialogDescription
+                        DialogFooter DialogHeader DialogTitle]]
    ["@@/input-group" :refer [InputGroupAddon]]
    ["@@/label" :refer [Label]]
    ["@@/select" :refer [Select SelectContent SelectItem SelectTrigger
@@ -159,7 +159,7 @@
        (when open?
          (set-user! (when (get-in order [:user :delegatorUser]) (:user order)))
          (set-chosen-member-id! nil)))
-     [open?])
+     [open? order])
 
     ($ Dialog {:open open? :on-open-change set-open!}
        ($ DialogContent {:class-name "sm:max-w-[640px]"
@@ -167,7 +167,9 @@
           ($ :div {:class-name "grid gap-4"}
 
              ($ DialogHeader
-                ($ DialogTitle (t "orders.edit.swap-user")))
+                ($ DialogTitle (t "orders.edit.swap-user"))
+                ($ DialogDescription {:class-name "sr-only"}
+                   (t "orders.swap-user-dialog.description")))
 
              ($ :div {:class-name "grid gap-2"}
                 ($ Label (t "orders.swap-user-dialog.current-user"))
