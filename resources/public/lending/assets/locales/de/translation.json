@@ -21,7 +21,7 @@
       },
       "user-popover": {
         "badge": "Badge {{badgeId}}",
-        "suspended": "Benutzer gesperrt"
+        "suspended": "Benutzer:in gesperrt"
       }
     },
     "filters": {
@@ -144,6 +144,31 @@
       "purpose": "Zweck",
       "purpose-required": "Die Angabe eines Zwecks ist zwingend"
     },
+    "catalog-dialog": {
+      "description": "Modell über die Kategorien auswählen",
+      "filter-categories": "Kategorien filtern",
+      "filter-models": "Modelle filtern",
+      "only-available": "Zeige nur verfügbare Modelle",
+      "all-models": "Zeige alle Modelle",
+      "reset-filters": "Filter zurücksetzen",
+      "current-model": "Aktuelles Modell",
+      "select": "Auswählen",
+      "subcategories": "Unterkategorien von {{name}}",
+      "load-more": "Mehr laden",
+      "models-count": "{{loaded}} von {{total}} Modellen"
+    },
+    "swap-user-dialog": {
+      "description": "Bestellung an eine andere Person oder Delegation übergeben",
+      "current-user": "Aktuell",
+      "new-user": "Neu",
+      "search-placeholder": "Suchen …",
+      "delegation": "Delegation",
+      "user": "Benutzer:in",
+      "delegated-user": "Kontaktperson",
+      "delegated-user-placeholder": "Mitglied auswählen",
+      "same-user": "Bereits ausgewählt",
+      "no-members": "Diese Delegation hat keine aktiven Mitglieder"
+    },
     "approve-dialog": {
       "title": "Bestellung genehmigen",
       "approve": "Genehmigen"
@@ -151,7 +176,7 @@
     "edit": {
       "title": "Bestellung bearbeiten",
       "purpose-placeholder": "Zweck Bestellung",
-      "swap-user": "Benutzer:in wechseln",
+      "swap-user": "Besteller:in wechseln",
       "edit-purpose": "Zweck bearbeiten",
       "reject": "Bestellung ablehnen",
       "approve": "Bestellung genehmigen",
@@ -168,6 +193,7 @@
       },
       "add-via-catalog": "Hinzufügen via Katalog",
       "added": "{{- name}} hinzugefügt",
+      "model-swapped": "Modell ersetzt durch {{- name}}",
       "edit-selection": "Auswahl editieren",
       "print-selection": "Auswahl ausdrucken",
       "delete-selection": "Auswahl löschen",
@@ -192,9 +218,7 @@
     "calendar": {
       "title": "Reservation bearbeiten",
       "quantity": "Anzahl",
-      "borrower": "Ausleihende/r",
-      "save": "Speichern",
-      "availability-todo": "TODO: Anzeige der Verfügbarkeit"
+      "save": "Speichern"
     }
   },
   "visits": {
@@ -211,8 +235,8 @@
     },
     "verification": {
       "none": "Nicht visierungspflichtig",
-      "user": "Benutzer",
-      "user-and-model": "Benutzer und Modell"
+      "user": "Benutzer:in",
+      "user-and-model": "Benutzer:in und Modell"
     },
     "table": {
       "name": "Name",

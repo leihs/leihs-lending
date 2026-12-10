@@ -144,6 +144,31 @@
       "purpose": "Purpose",
       "purpose-required": "Specification of a purpose is required"
     },
+    "catalog-dialog": {
+      "description": "Choose a model by browsing the categories",
+      "filter-categories": "Filter categories",
+      "filter-models": "Filter models",
+      "only-available": "Show only available models",
+      "all-models": "Show all models",
+      "reset-filters": "Reset filters",
+      "current-model": "Current model",
+      "select": "Select",
+      "subcategories": "Subcategories of {{name}}",
+      "load-more": "Load more",
+      "models-count": "{{loaded}} of {{total}} models"
+    },
+    "swap-user-dialog": {
+      "description": "Hand the order over to another user or delegation",
+      "current-user": "Current",
+      "new-user": "New",
+      "search-placeholder": "Search …",
+      "delegation": "Delegation",
+      "user": "User",
+      "delegated-user": "Contact person",
+      "delegated-user-placeholder": "Select a member",
+      "same-user": "Already selected",
+      "no-members": "This delegation has no active members"
+    },
     "approve-dialog": {
       "title": "Approve order",
       "approve": "Approve"
@@ -151,7 +176,7 @@
     "edit": {
       "title": "Edit order",
       "purpose-placeholder": "Purpose of order",
-      "swap-user": "Change user",
+      "swap-user": "Change orderer",
       "edit-purpose": "Edit purpose",
       "reject": "Reject order",
       "approve": "Approve order",
@@ -168,6 +193,7 @@
       },
       "add-via-catalog": "Add via catalogue",
       "added": "{{- name}} added",
+      "model-swapped": "Model swapped to {{- name}}",
       "edit-selection": "Edit selection",
       "print-selection": "Print selection",
       "delete-selection": "Delete selection",
@@ -192,9 +218,7 @@
     "calendar": {
       "title": "Edit reservation",
       "quantity": "Quantity",
-      "borrower": "Borrower",
-      "save": "Save",
-      "availability-todo": "TODO: display of availability"
+      "save": "Save"
     }
   },
   "visits": {

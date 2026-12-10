@@ -12,14 +12,23 @@
    [leihs.lending.client.routes.pools.orders.edit.data :as data]
    [uix.core :as uix :refer [$ defui]]))
 
+(defui ModelAvailability
+  "\"available (total) | borrowable\" of a model, with a cross when fewer than
+   `quantity` (default 1) are available."
+  [{:keys [model quantity test-id]}]
+  (let [{:keys [availableQuantity totalAvailableQuantity borrowableQuantity]} model]
+    ($ :span {:class-name "inline-flex shrink-0 items-center gap-2"}
+       ($ :span {:class-name "tabular-nums"}
+          (str availableQuantity " (" totalAvailableQuantity ") | " borrowableQuantity))
+       ($ :span {:class-name "size-5"}
+          (when (< availableQuantity (or quantity 1))
+            ($ X {:class-name "size-5 text-error"
+                  :data-test-id test-id}))))))
+
 (defui ResultItem
   [{:keys [item]}]
   (let [[t] (useTranslation)
-        {:keys [kind type isPackage
-                availableQuantity
-                totalAvailableQuantity
-                borrowableQuantity]} item
-        unavailable? (and (= kind :model) (< availableQuantity 1))]
+        {:keys [kind type isPackage]} item]
     ($ ComboboxItem {:value item
                      :class-name "items-start justify-between gap-4 pr-2"
                      :data-test-id "model-search-item"}
@@ -29,13 +38,8 @@
                ($ ModelBadge {:type (if isPackage "Package" type)})))
           ($ :span {:class-name "font-medium"} (:name item)))
        (if (= kind :model)
-         ($ :span {:class-name "flex shrink-0 items-center gap-2"}
-            ($ :span {:class-name "tabular-nums"}
-               (str availableQuantity " (" totalAvailableQuantity ") | " borrowableQuantity))
-            ($ :span {:class-name "size-5"}
-               (when unavailable?
-                 ($ X {:class-name "size-5 text-error"
-                       :data-test-id "model-search-item-unavailable"}))))
+         ($ ModelAvailability {:model item
+                               :test-id "model-search-item-unavailable"})
          ($ :span {:class-name "shrink-0 text-xs text-muted-foreground"}
             (t "orders.edit.search.template"))))))
 

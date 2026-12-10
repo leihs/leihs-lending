@@ -10,6 +10,7 @@
    [leihs.lending.client.lib.date-utils :refer [date-from-iso]]
    [leihs.lending.client.lib.utils :refer [cj jc]]
    [leihs.lending.client.provider.action-error-provider :refer [use-show-error]]
+   [leihs.lending.client.routes.pools.orders.edit.components.catalog-dialog :refer [CatalogDialog]]
    [leihs.lending.client.routes.pools.orders.edit.components.model-search-field :refer [ModelSearchField]]
    [leihs.lending.client.routes.pools.orders.edit.components.reservation-lines :refer [group-lines]]
    [leihs.lending.client.routes.pools.orders.edit.data :as data]
@@ -58,15 +59,16 @@
         date-range {:start-date (cal/day-key start-date)
                     :end-date (cal/day-key end-date)
                     :user-id (get-in order [:user :id])}
+        [catalog-open? set-catalog-open!] (uix/use-state false)
         stub! #(.. toast (message (t "orders.actions.not-available")))
-        add! (fn [{:keys [kind id] :as item}]
+        add-model! (fn [model]
+                     (p/do
+                       (data/create-model-reservation! pool-id order (:id model) date-range)
+                       (.. toast (success (t "orders.edit.added" (cj {:name (:name model)}))))
+                       (on-added)))
+        add! (fn [{:keys [kind] :as item}]
                (if (= kind :model)
-                 (-> (data/create-model-reservation! pool-id order id date-range)
-                     (p/then (fn [_]
-                               (.. toast (success (t "orders.edit.added"
-                                                     (cj {:name (:name item)}))))
-                               (on-added)))
-                     (p/catch show-error!))
+                 (p/catch (add-model! item) show-error!)
                  (stub!)))]
 
     ($ :div {:class-name "flex flex-wrap items-center gap-2"}
@@ -81,6 +83,12 @@
        ($ ModelSearchField {:date-range date-range :on-select add!})
        ($ Button {:variant "outline"
                   :data-test-id "add-via-catalog"
-                  :onClick stub!}
+                  :onClick #(set-catalog-open! true)}
           ($ List)
-          (t "orders.edit.add-via-catalog")))))
+          (t "orders.edit.add-via-catalog"))
+       ($ CatalogDialog {:title (t "orders.edit.add-via-catalog")
+                         :date-range date-range
+                         :quantity 1
+                         :open? catalog-open?
+                         :set-open! set-catalog-open!
+                         :on-select add-model!}))))

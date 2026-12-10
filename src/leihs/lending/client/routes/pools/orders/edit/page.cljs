@@ -14,15 +14,17 @@
    [clojure.string :refer [blank?]]
    [leihs.lending.client.components.entities.user-popover :refer [UserPopover]]
    [leihs.lending.client.lib.urql :as urql]
-   [leihs.lending.client.lib.utils :refer [jc]]
+   [leihs.lending.client.lib.utils :refer [cj jc]]
    [leihs.lending.client.provider.action-error-provider :refer [use-show-error]]
    [leihs.lending.client.routes.pools.orders.components.approve-dialog :refer [ApproveDialog]]
    [leihs.lending.client.routes.pools.orders.components.reject-dialog :refer [RejectDialog]]
    [leihs.lending.client.routes.pools.orders.data :as data]
    [leihs.lending.client.routes.pools.orders.edit.components.add-reservation-form :refer [AddReservationForm use-dates]]
    [leihs.lending.client.routes.pools.orders.edit.components.calendar-dialog :refer [CalendarDialog]]
+   [leihs.lending.client.routes.pools.orders.edit.components.catalog-dialog :refer [CatalogDialog]]
    [leihs.lending.client.routes.pools.orders.edit.components.purpose-dialog :refer [PurposeDialog]]
    [leihs.lending.client.routes.pools.orders.edit.components.reservation-lines :refer [DeleteMenuItem ReservationLines line-key]]
+   [leihs.lending.client.routes.pools.orders.edit.components.swap-user-dialog :refer [SwapUserDialog]]
    [leihs.lending.client.routes.pools.orders.edit.data :as edit-data]
    [promesa.core :as p]
    [uix.core :as uix :refer [$ defui]]))
@@ -35,12 +37,14 @@
         {:keys [order]} (router/useLoaderData)
         user (:user order)
         name (str (:firstname user) " " (:lastname user))
+        delegated-user (:delegatedUser order)
         purpose (:purpose order)
         submitted? (= (:state order) "SUBMITTED")
         stub! #(.. toast (message (t "orders.actions.not-available")))
         back! #(navigate (str "/lending/" pool-id "/orders"))
 
         [purpose-open? set-purpose-open!] (uix/use-state false)
+        [swap-user-open? set-swap-user-open!] (uix/use-state false)
         [reject-open? set-reject-open!] (uix/use-state false)
         [approve-open? set-approve-open!] (uix/use-state false)
         [approve-failed? set-approve-failed!] (uix/use-state false)
@@ -75,6 +79,20 @@
                  ;; saved lines come back with new reservation ids
                  (set-selected! #{})
                  (.revalidate revalidator))
+        [swap-model-line set-swap-model-line!] (uix/use-state nil)
+        [swap-model-open? set-swap-model-open!] (uix/use-state false)
+        open-swap-model! (fn [line]
+                           (set-swap-model-line! line)
+                           (set-swap-model-open! true))
+        swap-model! (fn [model]
+                      (p/let [{:keys [startDate endDate]} swap-model-line
+                              _ (edit-data/update-lines! pool-id order [swap-model-line]
+                                                         {:start-date startDate
+                                                          :end-date endDate
+                                                          :model-id (:id model)})]
+                        (.. toast (success (t "orders.edit.model-swapped" (cj {:name (:name model)}))))
+                        (set-selected! #(disj % (line-key swap-model-line)))
+                        (.revalidate revalidator)))
         selected-lines (filterv #(contains? selected (line-key %)) lines)
         delete-lines! (fn [to-delete]
                         (-> (edit-data/delete-lines! pool-id to-delete)
@@ -102,6 +120,10 @@
                                       :use-details data/use-user-details
                                       :test-id "order-user-popover-trigger"}
                          ($ :span {:class-name "font-bold"} name)
+                         (when delegated-user
+                           ($ :span {:data-test-id "order-delegated-user"}
+                              (str "(" (:firstname delegated-user) " "
+                                   (:lastname delegated-user) ")")))
                          (when (:isSuspended user)
                            ($ UserX {:class-name "size-5 text-error"}))))
                    ($ Button {:variant "outline"
@@ -109,7 +131,7 @@
                               :title (t "orders.edit.swap-user")
                               :aria-label (t "orders.edit.swap-user")
                               :data-test-id "swap-order-user"
-                              :onClick stub!}
+                              :onClick #(set-swap-user-open! true)}
                       ($ ArrowRightLeft)))
                 ($ :div {:class-name "flex items-start gap-3 mt-2"}
                    ($ :span {:class-name (str "mt-1 whitespace-pre-wrap"
@@ -190,12 +212,16 @@
                                   :applied-range (:range add-dates)
                                   :on-apply-range (:set-range! add-dates)
                                   :on-edit-line #(open-calendar! [%])
+                                  :on-swap-model-line open-swap-model!
                                   :on-delete-line #(delete-lines! [%])
                                   :use-model-image edit-data/use-model-image})))
 
        ($ PurposeDialog {:order order
                          :open? purpose-open?
                          :set-open! set-purpose-open!})
+       ($ SwapUserDialog {:order order
+                          :open? swap-user-open?
+                          :set-open! set-swap-user-open!})
        ($ RejectDialog {:order order
                         :open? reject-open?
                         :set-open! set-reject-open!
@@ -211,4 +237,13 @@
                           :lines (or calendar-lines [])
                           :open? (boolean (seq calendar-lines))
                           :set-open! #(when-not % (set-calendar-lines! nil))
-                          :on-saved saved!}))))
+                          :on-saved saved!})
+       ($ CatalogDialog {:title (t "orders.edit.line-swap-model")
+                         :date-range {:start-date (:startDate swap-model-line)
+                                      :end-date (:endDate swap-model-line)
+                                      :user-id (:id user)}
+                         :quantity (or (:quantity swap-model-line) 1)
+                         :current-model-id (get-in swap-model-line [:model :id])
+                         :open? swap-model-open?
+                         :set-open! set-swap-model-open!
+                         :on-select swap-model!}))))

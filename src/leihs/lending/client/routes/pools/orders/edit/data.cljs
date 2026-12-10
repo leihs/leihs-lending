@@ -1,7 +1,10 @@
 (ns leihs.lending.client.routes.pools.orders.edit.data
   (:require
+   ["date-fns" :as date-fns]
+   [leihs.lending.client.lib.calendar :as cal]
    [leihs.lending.client.lib.urql :as urql]
-   [promesa.core :as p]))
+   [promesa.core :as p]
+   [uix.core :as uix]))
 
 (def order-query
   "query ($id: UUID!) {
@@ -14,6 +17,16 @@
          firstname
          lastname
          isSuspended
+         delegatorUser {
+           id
+           firstname
+           lastname
+         }
+       }
+       delegatedUser {
+         id
+         firstname
+         lastname
        }
        reservationLines {
          quantity
@@ -73,12 +86,73 @@
      }
    }")
 
+(defn- calendar-months
+  "The month shown, followed by the adjacent ones to load ahead, none before
+   `min-month`."
+  [month min-month]
+  (remove #(and min-month (date-fns/isBefore % min-month))
+          [month (date-fns/addMonths month 1) (date-fns/addMonths month -1)]))
+
+(defn- use-calendar-days
+  "Days of the booking calendar (`extract`ed from the `query` result) keyed by
+   date. Loads the grid of one month per request, that of `month` along with
+   the adjacent ones, and keeps them while `enabled?`, `pool-id` and `variables`
+   stay the same. Days not loaded yet are missing from `:days`. Months that failed are
+   requested again once `month` changes."
+  [query extract {:keys [pool-id variables month min-month enabled?]}]
+  (let [[cache set-cache!] (uix/use-state nil)
+        context (pr-str [pool-id variables])
+        months (when (= context (:context cache)) (:months cache))]
+
+    (uix/use-effect
+     (fn []
+       (set-cache! (fn [c]
+                     (if (some (comp :error? val) (:months c))
+                       (update c :months #(into {} (remove (comp :error? val)) %))
+                       c))))
+     [month])
+
+    (uix/use-effect
+     (fn []
+       (if-not enabled?
+         (set-cache! nil)
+         (let [missing (remove #(contains? months (cal/day-key %))
+                               (calendar-months month min-month))
+               fetch! (fn [month]
+                        (let [k (cal/day-key month)
+                              {:keys [start end]} (cal/grid-range month)
+                              store! (fn [entry]
+                                       (set-cache! #(cond-> %
+                                                      (= context (:context %))
+                                                      (assoc-in [:months k] entry))))]
+                          (-> (urql/run-query (urql/make-pool-client pool-id) query
+                                              (assoc variables
+                                                     :startDate (cal/day-key start)
+                                                     :endDate (cal/day-key end)))
+                              (p/then #(store! {:days (extract %)}))
+                              (p/catch #(store! {:error? true})))))]
+           (when (seq missing)
+             (set-cache! (fn [c]
+                           (reduce #(assoc-in %1 [:months (cal/day-key %2)] {})
+                                   (if (= context (:context c)) c {:context context})
+                                   missing)))
+             (run! fetch! missing)))))
+     [enabled? pool-id query extract variables context month min-month months])
+
+    (let [{:keys [days error?]} (get months (cal/day-key month))]
+      {:days (cal/index-by-date (mapcat :days (vals months)))
+       :loading? (and (nil? days) (not error?)
+                      (not (and min-month (date-fns/isBefore month min-month))))
+       :error? (boolean error?)})))
+
+(defn- model-availability-days [data]
+  (-> data :model :availability))
+
 (defn use-model-availability
-  "Loads the booking calendar of a single model, as it looks once the
-   reservations being edited are taken out of it."
-  [variables enabled?]
-  (-> (urql/use-lazy-query model-availability-query variables enabled?)
-      (update :data #(-> % :model :availability))))
+  "Booking calendar of a single model, as it looks once the reservations being
+   edited are taken out of it. See `use-calendar-days`."
+  [opts]
+  (use-calendar-days model-availability-query model-availability-days opts))
 
 (def reservations-availability-query
   "query ($reservationIds: [UUID!]!, $startDate: Date!, $endDate: Date!) {
@@ -94,11 +168,49 @@
    }")
 
 (defn use-reservations-availability
-  "Loads the booking calendar telling whether all the given reservations can be
-   served, day by day."
-  [variables enabled?]
-  (-> (urql/use-lazy-query reservations-availability-query variables enabled?)
-      (update :data :availability)))
+  "Booking calendar telling whether all the given reservations can be served,
+   day by day. See `use-calendar-days`."
+  [opts]
+  (use-calendar-days reservations-availability-query :availability opts))
+
+(defn- lines-availability-query
+  "One aliased `model` field per variable name, each with its period
+   availability. Selects `__typename` too, keeping the query valid without
+   models."
+  [model-var-names]
+  (str "query ($startDate: Date!, $endDate: Date!, $userId: UUID!,"
+       " $excludeReservationIds: [UUID!]"
+       (apply str (map #(str ", $" % ": UUID!") model-var-names))
+       ") {\n  __typename\n"
+       (apply str (map #(str "  " % ": model(id: $" % ") {"
+                             " periodAvailability(startDate: $startDate,"
+                             " endDate: $endDate, userId: $userId,"
+                             " excludeReservationIds: $excludeReservationIds)"
+                             " { availableQuantity totalAvailableQuantity } }\n")
+                       model-var-names))
+       "}"))
+
+(defn use-lines-availability
+  "Model id -> availability (`:availableQuantity :totalAvailableQuantity`) of
+   the given models over the date range for the user, with the reservations
+   being edited taken out of it. Nil while (re)loading; `:error?` is only set
+   once a request has failed and no other is in flight."
+  [model-ids {:keys [start-date end-date user-id exclude-reservation-ids]} enabled?]
+  (let [var-names (mapv #(str "m" %) (range (count model-ids)))
+        {:keys [data fetching? error?] :as result}
+        (urql/use-lazy-query (lines-availability-query var-names)
+                             (merge {:startDate start-date
+                                     :endDate end-date
+                                     :userId user-id
+                                     :excludeReservationIds exclude-reservation-ids}
+                                    (zipmap (map keyword var-names) model-ids))
+                             (and enabled? (seq model-ids)))]
+    (assoc result
+           :data (when (and data (not fetching?))
+                   (zipmap model-ids
+                           (map #(get-in data [(keyword %) :periodAvailability])
+                                var-names)))
+           :error? (and error? (not fetching?)))))
 
 (defn- update-lines-mutation
   "One `createModelReservation` per entry of `model-vars` (the variable holding
@@ -119,15 +231,17 @@
 
 (defn update-lines!
   "Replaces the reservations of the order's `lines` by ones over the new date
-   range — `quantity` per line if given, else the line's own quantity. Runs as
-   one request and thus one transaction."
-  [pool-id order lines {:keys [start-date end-date quantity]}]
-  (let [model-ids (vec (distinct (map #(get-in % [:model :id]) lines)))
+   range — `quantity` per line if given, else the line's own quantity, and of
+   `model-id` if given, else the line's own model. Runs as one request and thus
+   one transaction."
+  [pool-id order lines {:keys [start-date end-date quantity model-id]}]
+  (let [model-of #(or model-id (get-in % [:model :id]))
+        model-ids (vec (distinct (map model-of lines)))
         var-names (mapv #(str "modelId" %) (range (count model-ids)))
         var-of (zipmap model-ids var-names)
         model-vars (for [line lines
                          _ (range (or quantity (:quantity line)))]
-                     (var-of (get-in line [:model :id])))]
+                     (var-of (model-of line)))]
     (urql/run-mutation (urql/make-pool-client pool-id)
                        (update-lines-mutation var-names model-vars)
                        (merge {:orderId (:id order)
@@ -140,15 +254,17 @@
 (def model-search-query
   "query ($term: String!, $startDate: Date!, $endDate: Date!, $userId: UUID!) {
      models(term: $term) {
-       id
-       name
-       type
-       isPackage
-       borrowableQuantity
-       periodAvailability(startDate: $startDate, endDate: $endDate,
-                          userId: $userId) {
-         availableQuantity
-         totalAvailableQuantity
+       items {
+         id
+         name
+         type
+         isPackage
+         borrowableQuantity
+         periodAvailability(startDate: $startDate, endDate: $endDate,
+                            userId: $userId) {
+           availableQuantity
+           totalAvailableQuantity
+         }
        }
      }
    }")
@@ -176,9 +292,88 @@
                :items (mapv #(-> (dissoc % :periodAvailability)
                                  (merge (:periodAvailability %))
                                  (assoc :kind :model))
-                            (:models data))}
+                            (get-in data [:models :items]))}
               {:label :templates
                :items (mapv #(assoc % :kind :template) (stub-templates term))}]))))
+
+(def category-tree-query
+  "Category tree nested 6 levels deep; deeper categories are cut off."
+  "fragment CategoryFields on Category {
+     id
+     name
+   }
+   query {
+     categories {
+       ...CategoryFields
+       children {
+         ...CategoryFields
+         children {
+           ...CategoryFields
+           children {
+             ...CategoryFields
+             children {
+               ...CategoryFields
+               children {
+                 ...CategoryFields
+               }
+             }
+           }
+         }
+       }
+     }
+   }")
+
+(defn use-category-tree
+  "The pool's category tree (`:id :name :children`), limited to categories
+   with lendable models."
+  []
+  (-> (urql/use-lazy-query category-tree-query {} true)
+      (update :data :categories)))
+
+(def catalog-models-query
+  "query ($term: String, $categoryId: UUID, $page: Int, $perPage: Int,
+          $startDate: Date!, $endDate: Date!, $userId: UUID!) {
+     models(term: $term, categoryId: $categoryId, page: $page,
+            perPage: $perPage) {
+       totalCount
+       items {
+         id
+         name
+         type
+         isPackage
+         thumbnailUrl
+         borrowableQuantity
+         periodAvailability(startDate: $startDate, endDate: $endDate,
+                            userId: $userId) {
+           availableQuantity
+           totalAvailableQuantity
+         }
+       }
+     }
+   }")
+
+(def catalog-page-size 20)
+
+(defn use-catalog-models
+  "Page `page` (1-based, `catalog-page-size` models) of the `category` (with its
+   descendants) matching `term`, as `{:items :total-count}`, with the models'
+   availability over the date range for the user."
+  [term category page {:keys [start-date end-date user-id]} enabled?]
+  (-> (urql/use-lazy-query catalog-models-query
+                           {:term term
+                            :categoryId (:id category)
+                            :page page
+                            :perPage catalog-page-size
+                            :startDate start-date
+                            :endDate end-date
+                            :userId user-id}
+                           enabled?)
+      (update :data (fn [{:keys [models]}]
+                      (when models
+                        {:items (mapv #(-> (dissoc % :periodAvailability)
+                                           (merge (:periodAvailability %)))
+                                      (:items models))
+                         :total-count (:totalCount models)})))))
 
 (def create-model-reservation-mutation
   "mutation ($orderId: UUID!, $userId: UUID!, $modelId: UUID!,
@@ -227,3 +422,63 @@
   (urql/run-mutation (urql/make-pool-client pool-id)
                      update-purpose-mutation
                      {:id order-id :purpose purpose}))
+
+(def user-search-query
+  "query ($term: String!) {
+     users(term: $term) {
+       items {
+         id
+         firstname
+         lastname
+         email
+         isSuspended
+         delegatorUser {
+           id
+           firstname
+           lastname
+         }
+       }
+     }
+   }")
+
+(defn use-user-search
+  "Users of the pool matching `term`, the order's user can be swapped to."
+  [term enabled?]
+  (-> (urql/use-lazy-query user-search-query {:term term} enabled?)
+      (update :data #(get-in % [:users :items]))))
+
+(def delegation-members-query
+  "query ($id: UUID!) {
+     user(id: $id) {
+       id
+       delegationMembers {
+         id
+         firstname
+         lastname
+       }
+     }
+   }")
+
+(defn use-delegation-members
+  "Enabled members of the delegation, incl. its responsible user."
+  [delegation-id enabled?]
+  (-> (urql/use-lazy-query delegation-members-query {:id delegation-id} enabled?)
+      (update :data #(get-in % [:user :delegationMembers]))))
+
+(def swap-user-mutation
+  "mutation ($id: UUID!, $userId: UUID!, $delegatedUserId: UUID) {
+     swapOrderUser(id: $id, userId: $userId,
+                   delegatedUserId: $delegatedUserId) {
+       id
+     }
+   }")
+
+(defn swap-user!
+  "Hands a submitted order over to another user; `delegated-user-id` is
+   required for a delegation and must be nil otherwise."
+  [pool-id order-id user-id delegated-user-id]
+  (urql/run-mutation (urql/make-pool-client pool-id)
+                     swap-user-mutation
+                     {:id order-id
+                      :userId user-id
+                      :delegatedUserId delegated-user-id}))
