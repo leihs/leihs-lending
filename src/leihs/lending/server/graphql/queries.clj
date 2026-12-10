@@ -1,6 +1,7 @@
 (ns leihs.lending.server.graphql.queries
   (:require
    [leihs.lending.server.resources.availability :as availability]
+   [leihs.lending.server.resources.categories :as categories]
    [leihs.lending.server.resources.contracts :as contracts]
    [leihs.lending.server.resources.entitlement-groups :as entitlement-groups]
    [leihs.lending.server.resources.models :as models]
@@ -15,6 +16,7 @@
   {:availability availability/get-calendar
    :availability-changes availability/get-multiple
    :borrowable-quantity models/get-borrowable-quantity
+   :categories categories/get-multiple
    :contracts contracts/get-multiple
    :current-user users/get-current
    :entitlement-group entitlement-groups/get-one

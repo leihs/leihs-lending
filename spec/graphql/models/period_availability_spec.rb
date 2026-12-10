@@ -27,10 +27,10 @@ describe "Model.periodAvailability" do
       end_date: to.to_s)
   end
 
-  def period_availability_result(from: start_date, to: end_date)
+  def period_availability_result(from: start_date, to: end_date, args: "")
     query(<<~GQL, user.id, pool_id: pool.id)
       { model(id: "#{model.id}") {
-          periodAvailability(startDate: "#{from}", endDate: "#{to}", userId: "#{customer.id}") {
+          periodAvailability(startDate: "#{from}", endDate: "#{to}", userId: "#{customer.id}" #{args}) {
             availableQuantity totalAvailableQuantity } } }
     GQL
   end
@@ -61,6 +61,15 @@ describe "Model.periodAvailability" do
     create(:entitlement, leihs_model: model, entitlement_group: group, quantity: 1)
 
     expect(period_availability).to eq(availableQuantity: 1, totalAvailableQuantity: 2)
+  end
+
+  it "excludes the given reservations" do
+    create_items(2)
+    reservation = add_reservation(from: start_date, to: end_date)
+    add_reservation(from: start_date, to: end_date)
+
+    expect(period_availability(args: "excludeReservationIds: [\"#{reservation.id}\"]"))
+      .to eq(availableQuantity: 1, totalAvailableQuantity: 1)
   end
 
   it "fails when endDate is before startDate" do

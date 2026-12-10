@@ -8,12 +8,13 @@ describe "contracts" do
 
   before { grant_pool_access(user, pool) }
 
-  def create_contract(state: "open", user: self.user, **attrs)
+  def create_contract(state: "open", user: self.user, delegated_user: nil, **attrs)
     Sequel::Model.db.transaction do
       db_with_disabled_triggers do
         contract = create(:contract, user: user, inventory_pool: pool, state: state, **attrs)
         create(:reservation,
           user: user,
+          delegated_user: delegated_user,
           inventory_pool: pool,
           leihs_model: model,
           order: nil,
@@ -130,5 +131,33 @@ describe "contracts" do
     expect_graphql_result(result, {
       contracts: {items: [{user: {id: user.id.to_s, email: user.email}}], totalCount: 1}
     })
+  end
+
+  describe "delegatedUser" do
+    def query_delegated_user
+      query(<<~GQL, user.id, pool_id: pool.id)
+        { contracts { items { user { id } delegatedUser { id } } } }
+      GQL
+    end
+
+    it "returns the reservations' delegated user, not the contract user" do
+      delegator = create(:user)
+      delegation = create(:user, delegator_user_id: delegator.id)
+      grant_pool_access(delegation, pool)
+      create_contract(user: delegation, delegated_user: delegator)
+
+      expect_graphql_result(query_delegated_user, {
+        contracts: {
+          items: [{user: {id: delegation.id.to_s}, delegatedUser: {id: delegator.id.to_s}}]
+        }
+      })
+    end
+
+    it "is null for a normal user" do
+      create_contract
+      expect_graphql_result(query_delegated_user, {
+        contracts: {items: [{user: {id: user.id.to_s}, delegatedUser: nil}]}
+      })
+    end
   end
 end

@@ -10,7 +10,7 @@ describe "models" do
   def search_models(term, category_id: nil)
     category_arg = category_id ? %(, categoryId: "#{category_id}") : ""
     query(<<~GQL, requester.id, pool_id: pool.id)
-      { models(term: "#{term}"#{category_arg}) { id name manufacturer } }
+      { models(term: "#{term}"#{category_arg}) { items { id name manufacturer } } }
     GQL
   end
 
@@ -29,7 +29,7 @@ describe "models" do
   end
 
   def model_ids(result)
-    result.dig(:data, :models).map { |m| m[:id] }
+    result.dig(:data, :models, :items).map { |m| m[:id] }
   end
 
   it "returns models with an item in the pool matching the term" do
@@ -37,7 +37,7 @@ describe "models" do
     create(:item, leihs_model: match, inventory_pool: pool)
 
     result = search_models("Alpha")
-    ids = result.dig(:data, :models).map { |m| m[:id] }
+    ids = result.dig(:data, :models, :items).map { |m| m[:id] }
     expect(ids).to eq([match.id.to_s])
   end
 
@@ -46,7 +46,7 @@ describe "models" do
     create(:item, leihs_model: match, inventory_pool: pool)
 
     result = search_models("Canon Camera")
-    ids = result.dig(:data, :models).map { |m| m[:id] }
+    ids = result.dig(:data, :models, :items).map { |m| m[:id] }
     expect(ids).to eq([match.id.to_s])
   end
 
@@ -54,7 +54,7 @@ describe "models" do
     create(:leihs_model, product: "Orphan Lens")
 
     result = search_models("Orphan")
-    expect_graphql_result(result, {models: []})
+    expect_graphql_result(result, {models: {items: []}})
   end
 
   it "excludes models with an item in a different pool" do
@@ -63,7 +63,7 @@ describe "models" do
     create(:item, leihs_model: model, inventory_pool: other_pool)
 
     result = search_models("Elsewhere")
-    expect_graphql_result(result, {models: []})
+    expect_graphql_result(result, {models: {items: []}})
   end
 
   it "excludes retired items" do
@@ -71,7 +71,7 @@ describe "models" do
     create(:item, leihs_model: model, inventory_pool: pool, retired: Date.today)
 
     result = search_models("Retired")
-    expect_graphql_result(result, {models: []})
+    expect_graphql_result(result, {models: {items: []}})
   end
 
   it "excludes package child items" do
@@ -80,7 +80,7 @@ describe "models" do
     create(:item, leihs_model: model, inventory_pool: pool, parent_id: parent.id)
 
     result = search_models("Package")
-    expect_graphql_result(result, {models: []})
+    expect_graphql_result(result, {models: {items: []}})
   end
 
   it "returns all pool-accessible models when term is omitted" do
@@ -88,9 +88,9 @@ describe "models" do
     create(:item, leihs_model: model, inventory_pool: pool)
 
     result = query(<<~GQL, requester.id, pool_id: pool.id)
-      { models { id } }
+      { models { items { id } } }
     GQL
-    ids = result.dig(:data, :models).map { |m| m[:id] }
+    ids = result.dig(:data, :models, :items).map { |m| m[:id] }
     expect(ids).to include(model.id.to_s)
   end
 
@@ -99,6 +99,14 @@ describe "models" do
     a = model_with_item("Alpha")
 
     expect(model_ids(search_models(""))).to eq([a.id, b.id].map(&:to_s))
+  end
+
+  it "paginates with page, perPage and totalCount" do
+    models = %w[Alpha Bravo Charlie].map { |name| model_with_item(name) }
+    result = query(<<~GQL, requester.id, pool_id: pool.id)
+      { models(page: 2, perPage: 2) { items { id } totalCount } }
+    GQL
+    expect_graphql_result(result, {models: {items: [{id: models[2].id.to_s}], totalCount: 3}})
   end
 
   describe "categoryId" do

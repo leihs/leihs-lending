@@ -28,7 +28,12 @@
                   :img256Url {:type String}
                   :isSuspended {:type Boolean}
                   :suspendedReason {:type String}
-                  :delegatorUser {:type :User :resolve :user}}}
+                  :delegatorUser {:type :User :resolve :user}
+                  :delegationMembers {:type (list (non-null :User))
+                                      :resolve :users}}}
+  :Category {:fields {:id {:type (non-null :UUID)}
+                      :name {:type (non-null String)}
+                      :children {:type (non-null (list (non-null :Category)))}}}
   :Model {:fields {:id {:type (non-null :UUID)}
                    :name {:type String}
                    :manufacturer {:type String}
@@ -58,7 +63,8 @@
                                         :description "Availability in the pool over the whole period, for the user's groups."
                                         :args {:startDate {:type (non-null :Date)}
                                                :endDate {:type (non-null :Date)}
-                                               :userId {:type (non-null :UUID)}}
+                                               :userId {:type (non-null :UUID)}
+                                               :excludeReservationIds {:type (list (non-null :UUID))}}
                                         :resolve :period-availability}}}
   :PeriodAvailability {:fields {:availableQuantity {:type (non-null Int)
                                                     :description "Quantity available to the user (general group plus user's groups) over the whole period. Negative = overbooked"}
@@ -138,6 +144,7 @@
                    :createdAt {:type (non-null :DateTime)}
                    :updatedAt {:type (non-null :DateTime)}
                    :user {:type (non-null :User) :resolve :user}
+                   :delegatedUser {:type :User :resolve :user}
                    :reservations {:type (list (non-null :Reservation)) :resolve :reservations}
                    :reservationLines {:type (list (non-null :ReservationLine)) :resolve :reservation-lines}}}
   :Contract {:fields {:id {:type (non-null :UUID)}
@@ -149,8 +156,13 @@
                       :createdAt {:type (non-null :DateTime)}
                       :updatedAt {:type (non-null :DateTime)}
                       :user {:type (non-null :User) :resolve :user}
+                      :delegatedUser {:type :User :resolve :user}
                       :reservations {:type (list (non-null :Reservation)) :resolve :reservations}}}
   :VisitList {:fields {:items {:type (list (non-null :Visit))}
+                       :totalCount {:type (non-null Int)}}}
+  :UserList {:fields {:items {:type (list (non-null :User))}
+                      :totalCount {:type (non-null Int)}}}
+  :ModelList {:fields {:items {:type (list (non-null :Model))}
                        :totalCount {:type (non-null Int)}}}
   :OrderList {:fields {:items {:type (list (non-null :Order))}
                        :totalCount {:type (non-null Int)}}}
@@ -162,8 +174,10 @@
   :user {:type :User
          :args {:id {:type (non-null :UUID)}}
          :resolve :user}
-  :users {:type (non-null (list (non-null :User)))
-          :args {:term {:type String}}
+  :users {:type (non-null :UserList)
+          :args {:term {:type String}
+                 :page {:type Int}
+                 :perPage {:type Int}}
           :resolve :users}
   :availability {:type (list (non-null :AvailabilityDate))
                  :description "Booking calendar for the reservations (e.g. a multi-selection in an order), for their user's groups."
@@ -174,10 +188,15 @@
   :model {:type :Model
           :args {:id {:type (non-null :UUID)}}
           :resolve :model}
-  :models {:type (non-null (list (non-null :Model)))
+  :categories {:type (non-null (list (non-null :Category)))
+               :description "Category tree, limited to categories with models lendable in the pool."
+               :resolve :categories}
+  :models {:type (non-null :ModelList)
            :args {:term {:type String}
                   :categoryId {:type :UUID
-                               :description "Models linked to the category or any of its descendants."}}
+                               :description "Models linked to the category or any of its descendants."}
+                  :page {:type Int}
+                  :perPage {:type Int}}
            :resolve :models}
   :order {:type :Order
           :args {:id {:type (non-null :UUID)}}

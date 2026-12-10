@@ -12,7 +12,7 @@
   (-> (sql/select :*)
       (sql/from :models)))
 
-(defn- where-lendable-in-pool
+(defn where-lendable-in-pool
   "Models with at least one lendable item (see items/where-lendable)."
   [sqlmap pool-id]
   (sql/where sqlmap [:exists
@@ -95,19 +95,28 @@
   (image-data-url tx model false))
 
 (defn get-multiple
-  [{{tx :tx pool-id :pool-id} :request} {:keys [term category-id]} _]
-  (-> base-sqlmap
-      (where-lendable-in-pool pool-id)
-      (cond-> category-id (where-in-category category-id))
-      (as-> sqlmap
-            (reduce (fn [sqlmap token]
-                      (sql/where sqlmap
-                                 [:ilike
-                                  [:concat_ws " " :models.manufacturer :models.product :models.version]
-                                  (str "%" token "%")]))
-                    sqlmap
-                    (remove str/blank? (str/split (str/trim (or term "")) #"\s+"))))
-      (sql/order-by :models.name)
-      (sql/limit 20)
-      sql-format
-      (->> (jdbc-query tx))))
+  "Page of models lendable in the pool, by name, with total count."
+  [{{tx :tx pool-id :pool-id} :request}
+   {:keys [term category-id page per-page]}
+   _]
+  (let [page (or page 1)
+        per-page (or per-page 20)
+        rows (-> base-sqlmap
+                 (sql/select [[:over [[:count :*] {}]] :total_count])
+                 (where-lendable-in-pool pool-id)
+                 (cond-> category-id (where-in-category category-id))
+                 (as-> sqlmap
+                       (reduce (fn [sqlmap token]
+                                 (sql/where sqlmap
+                                            [:ilike
+                                             [:concat_ws " " :models.manufacturer :models.product :models.version]
+                                             (str "%" token "%")]))
+                               sqlmap
+                               (remove str/blank? (str/split (str/trim (or term "")) #"\s+"))))
+                 (sql/order-by :models.name :models.id)
+                 (sql/limit per-page)
+                 (sql/offset (* (dec page) per-page))
+                 sql-format
+                 (->> (jdbc-query tx)))]
+    {:items rows
+     :total-count (-> rows first :total_count (or 0))}))

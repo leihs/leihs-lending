@@ -108,4 +108,37 @@ describe "orders" do
       orders: {items: [{user: {id: user.id.to_s, email: user.email}}], totalCount: 1}
     })
   end
+
+  describe "delegatedUser" do
+    def query_delegated_user(order_id)
+      query(<<~GQL, user.id, pool_id: pool.id)
+        { order(id: "#{order_id}") { user { id } delegatedUser { id } } }
+      GQL
+    end
+
+    it "returns the reservations' delegated user, not the orderer" do
+      delegator = create(:user)
+      delegation = create(:user, delegator_user_id: delegator.id)
+      grant_pool_access(delegation, pool)
+      order = create(:order, user: delegation, inventory_pool: pool, state: "submitted")
+      create(:reservation,
+        user: delegation,
+        delegated_user: delegator,
+        inventory_pool: pool,
+        leihs_model: model,
+        order: order,
+        status: "submitted")
+
+      expect_graphql_result(query_delegated_user(order.id), {
+        order: {user: {id: delegation.id.to_s}, delegatedUser: {id: delegator.id.to_s}}
+      })
+    end
+
+    it "is null for a normal user" do
+      order = create_order
+      expect_graphql_result(query_delegated_user(order.id), {
+        order: {user: {id: user.id.to_s}, delegatedUser: nil}
+      })
+    end
+  end
 end

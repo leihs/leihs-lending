@@ -77,21 +77,6 @@
       sql-format
       (->> (jdbc-query tx))))
 
-(defn delegated-user-id
-  "First non-empty delegated user among the order's or contract's reservations."
-  [tx {:keys [order-id contract-id]}]
-  (-> (sql/select :delegated_user_id)
-      (sql/from :reservations)
-      (sql/where (if order-id
-                   [:= :order_id order-id]
-                   [:= :contract_id contract-id]))
-      (sql/where [:!= :delegated_user_id nil])
-      (sql/limit 1)
-      sql-format
-      (->> (jdbc-query tx))
-      first
-      :delegated_user_id))
-
 (defn contract-handed-over-by-user-id [tx contract-id]
   (-> (sql/select :handed_over_by_user_id)
       (sql/from :reservations)
@@ -239,7 +224,7 @@
   [tx user-id order-id]
   (when-let [delegator-id (:delegator_user_id (users/get-by-id tx user-id))]
     (or (when order-id
-          (delegated-user-id tx {:order-id order-id}))
+          (users/delegated-user-id tx {:order-id order-id}))
         delegator-id)))
 
 (defn- insert!
