@@ -10,7 +10,8 @@
     "load-error": "Could not be loaded",
     "cancel": "Cancel",
     "save": "Save",
-    "more-actions": "More actions"
+    "more-actions": "More actions",
+    "action-not-available": "Action not available yet"
   },
   "components": {
     "entities": {
@@ -123,8 +124,7 @@
       "verify-and-approve": "Verify + Approve",
       "reject": "Reject",
       "edit": "Edit",
-      "hand-over": "Hand over",
-      "not-available": "Action not available yet"
+      "hand-over": "Hand over"
     },
     "approve-success": "Order approved",
     "approve-error": "This order is not approvable because some reserved models are not available.",
@@ -197,6 +197,39 @@
       "availability-todo": "TODO: display of availability"
     }
   },
+  "contracts": {
+    "filters": {
+      "start-date": "From",
+      "end-date": "To",
+      "all-states": "All",
+      "verification-all": "Verification (all)",
+      "to-be-verified": "Verification required",
+      "not-to-be-verified": "No verification required"
+    },
+    "state": {
+      "open": "Signed",
+      "closed": "Closed"
+    },
+    "table": {
+      "name": "Name",
+      "date": "Date",
+      "quantity": "Items",
+      "duration": "Duration",
+      "compact-id": "Contract No.",
+      "status": "Status",
+      "empty": "No contracts found"
+    },
+    "duration": {
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days"
+    },
+    "actions": {
+      "take-back": "Take back",
+      "contract": "Contract",
+      "value-list": "Value list",
+      "picking-list": "Picking list"
+    }
+  },
   "visits": {
     "filters": {
       "start-date": "From",
@@ -236,8 +269,7 @@
       "hand-over": "Hand over",
       "take-back": "Take back",
       "delete": "Delete",
-      "send-reminder": "Send reminder",
-      "not-available": "Action not available yet"
+      "send-reminder": "Send reminder"
     }
   },
   "error": {

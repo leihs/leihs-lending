@@ -37,7 +37,7 @@
         name (str (:firstname user) " " (:lastname user))
         purpose (:purpose order)
         submitted? (= (:state order) "SUBMITTED")
-        stub! #(.. toast (message (t "orders.actions.not-available")))
+        stub! #(.. toast (message (t "common.action-not-available")))
         back! #(navigate (str "/lending/" pool-id "/orders"))
 
         [purpose-open? set-purpose-open!] (uix/use-state false)

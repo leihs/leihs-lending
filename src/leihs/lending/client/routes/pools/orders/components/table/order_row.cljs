@@ -37,7 +37,7 @@
         days (duration-days (:startDate order) (:endDate order))
         quantity (count (:reservations order))
         to-be-verified (:toBeVerified order)
-        on-action-trigger #(.. toast (message (t "orders.actions.not-available")))
+        on-action-trigger #(.. toast (message (t "common.action-not-available")))
 
         [purpose-pop-open? set-purpose-pop-open!] (uix/use-state false)
         [reject-open? set-reject-open!] (uix/use-state false)
