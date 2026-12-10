@@ -173,7 +173,7 @@
   [{:keys [line selected? toggle! on-edit on-delete delete-blocked? use-model-image]}]
   (let [[t] (useTranslation)
         {:keys [model quantity availableQuantity totalAvailableQuantity]} line
-        stub! #(.. toast (message (t "orders.actions.not-available")))]
+        stub! #(.. toast (message (t "common.action-not-available")))]
     ($ TableRow {:class-name "bg-muted/60 hover:bg-muted border-muted-foreground/20 [&>td]:py-1"
                  :data-test-id "reservation-line"}
        ($ TableCell {:class-name "w-10"}

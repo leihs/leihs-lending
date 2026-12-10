@@ -13,6 +13,91 @@
   environment_variables:
     FEATURE_NAME: "Theme 03"
     FEATURE: './spec/features/appearance/theme_spec.rb[1:3]'
+'./spec/features/contracts/filters_spec.rb[1:1]':
+  name: "Contracts filters 01"
+  environment_variables:
+    FEATURE_NAME: "Contracts filters 01"
+    FEATURE: './spec/features/contracts/filters_spec.rb[1:1]'
+'./spec/features/contracts/filters_spec.rb[1:2]':
+  name: "Contracts filters 02"
+  environment_variables:
+    FEATURE_NAME: "Contracts filters 02"
+    FEATURE: './spec/features/contracts/filters_spec.rb[1:2]'
+'./spec/features/contracts/filters_spec.rb[1:3]':
+  name: "Contracts filters 03"
+  environment_variables:
+    FEATURE_NAME: "Contracts filters 03"
+    FEATURE: './spec/features/contracts/filters_spec.rb[1:3]'
+'./spec/features/contracts/filters_spec.rb[1:4]':
+  name: "Contracts filters 04"
+  environment_variables:
+    FEATURE_NAME: "Contracts filters 04"
+    FEATURE: './spec/features/contracts/filters_spec.rb[1:4]'
+'./spec/features/contracts/filters_spec.rb[1:5]':
+  name: "Contracts filters 05"
+  environment_variables:
+    FEATURE_NAME: "Contracts filters 05"
+    FEATURE: './spec/features/contracts/filters_spec.rb[1:5]'
+'./spec/features/contracts/list_spec.rb[1:1]':
+  name: "Contracts list 01"
+  environment_variables:
+    FEATURE_NAME: "Contracts list 01"
+    FEATURE: './spec/features/contracts/list_spec.rb[1:1]'
+'./spec/features/contracts/list_spec.rb[1:2]':
+  name: "Contracts list 02"
+  environment_variables:
+    FEATURE_NAME: "Contracts list 02"
+    FEATURE: './spec/features/contracts/list_spec.rb[1:2]'
+'./spec/features/contracts/list_spec.rb[1:3]':
+  name: "Contracts list 03"
+  environment_variables:
+    FEATURE_NAME: "Contracts list 03"
+    FEATURE: './spec/features/contracts/list_spec.rb[1:3]'
+'./spec/features/contracts/list_spec.rb[1:4]':
+  name: "Contracts list 04"
+  environment_variables:
+    FEATURE_NAME: "Contracts list 04"
+    FEATURE: './spec/features/contracts/list_spec.rb[1:4]'
+'./spec/features/contracts/list_spec.rb[1:5]':
+  name: "Contracts list 05"
+  environment_variables:
+    FEATURE_NAME: "Contracts list 05"
+    FEATURE: './spec/features/contracts/list_spec.rb[1:5]'
+'./spec/features/contracts/list_spec.rb[1:6]':
+  name: "Contracts list 06"
+  environment_variables:
+    FEATURE_NAME: "Contracts list 06"
+    FEATURE: './spec/features/contracts/list_spec.rb[1:6]'
+'./spec/features/contracts/list_spec.rb[1:7]':
+  name: "Contracts list 07"
+  environment_variables:
+    FEATURE_NAME: "Contracts list 07"
+    FEATURE: './spec/features/contracts/list_spec.rb[1:7]'
+'./spec/features/contracts/list_spec.rb[1:8]':
+  name: "Contracts list 08"
+  environment_variables:
+    FEATURE_NAME: "Contracts list 08"
+    FEATURE: './spec/features/contracts/list_spec.rb[1:8]'
+'./spec/features/contracts/list_spec.rb[1:9]':
+  name: "Contracts list 09"
+  environment_variables:
+    FEATURE_NAME: "Contracts list 09"
+    FEATURE: './spec/features/contracts/list_spec.rb[1:9]'
+'./spec/features/contracts/list_spec.rb[1:10]':
+  name: "Contracts list 10"
+  environment_variables:
+    FEATURE_NAME: "Contracts list 10"
+    FEATURE: './spec/features/contracts/list_spec.rb[1:10]'
+'./spec/features/contracts/list_spec.rb[1:11]':
+  name: "Contracts list 11"
+  environment_variables:
+    FEATURE_NAME: "Contracts list 11"
+    FEATURE: './spec/features/contracts/list_spec.rb[1:11]'
+'./spec/features/contracts/list_spec.rb[1:12]':
+  name: "Contracts list 12"
+  environment_variables:
+    FEATURE_NAME: "Contracts list 12"
+    FEATURE: './spec/features/contracts/list_spec.rb[1:12]'
 './spec/features/errors/action_errors_spec.rb[1:1]':
   name: "Action errors 01"
   environment_variables:

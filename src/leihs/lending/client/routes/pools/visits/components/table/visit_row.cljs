@@ -25,7 +25,7 @@
         action-label (if is-take-back?
                        (t "visits.actions.take-back")
                        (t "visits.actions.hand-over"))
-        on-action-trigger #(.. toast (message (t "visits.actions.not-available")))]
+        on-action-trigger #(.. toast (message (t "common.action-not-available")))]
     ($ TableRow {:className "odd:bg-muted/50 odd:hover:bg-muted odd:has-aria-expanded:bg-muted"}
        ($ TableCell {:data-test-id "overdue-marker"
                      :className (str "p-0" (when overdue? " bg-error"))}

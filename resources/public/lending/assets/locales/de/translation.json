@@ -10,7 +10,8 @@
     "load-error": "Konnte nicht geladen werden",
     "cancel": "Abbrechen",
     "save": "Speichern",
-    "more-actions": "Weitere Aktionen"
+    "more-actions": "Weitere Aktionen",
+    "action-not-available": "Aktion noch nicht verfügbar"
   },
   "components": {
     "entities": {
@@ -123,8 +124,7 @@
       "verify-and-approve": "Prüfen + Genehmigen",
       "reject": "Ablehnen",
       "edit": "Editieren",
-      "hand-over": "Aushändigen",
-      "not-available": "Aktion noch nicht verfügbar"
+      "hand-over": "Aushändigen"
     },
     "approve-success": "Bestellung genehmigt",
     "approve-error": "Die Bestellung kann nicht genehmigt werden, weil einige reservierte Modelle nicht verfügbar sind.",
@@ -197,6 +197,39 @@
       "availability-todo": "TODO: Anzeige der Verfügbarkeit"
     }
   },
+  "contracts": {
+    "filters": {
+      "start-date": "Von",
+      "end-date": "Bis",
+      "all-states": "Status (alle)",
+      "verification-all": "Visierungspflicht (alle)",
+      "to-be-verified": "visierungspflichtig",
+      "not-to-be-verified": "nicht visierungspflichtig"
+    },
+    "state": {
+      "open": "Unterschrieben",
+      "closed": "Geschlossen"
+    },
+    "table": {
+      "name": "Name",
+      "date": "Datum",
+      "quantity": "Gegenstände",
+      "duration": "Dauer",
+      "compact-id": "Vertrag Nr.",
+      "status": "Status",
+      "empty": "Keine Verträge gefunden"
+    },
+    "duration": {
+      "days_one": "{{count}} Tag",
+      "days_other": "{{count}} Tage"
+    },
+    "actions": {
+      "take-back": "Zurücknehmen",
+      "contract": "Vertrag",
+      "value-list": "Werteverzeichnis",
+      "picking-list": "Rüstliste"
+    }
+  },
   "visits": {
     "filters": {
       "start-date": "Von",
@@ -236,8 +269,7 @@
       "hand-over": "Aushändigen",
       "take-back": "Zurücknehmen",
       "delete": "Löschen",
-      "send-reminder": "Erinnerung senden",
-      "not-available": "Aktion noch nicht verfügbar"
+      "send-reminder": "Erinnerung senden"
     }
   },
   "error": {

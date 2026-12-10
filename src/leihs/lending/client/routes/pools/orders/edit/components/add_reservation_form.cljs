@@ -58,7 +58,7 @@
         date-range {:start-date (cal/day-key start-date)
                     :end-date (cal/day-key end-date)
                     :user-id (get-in order [:user :id])}
-        stub! #(.. toast (message (t "orders.actions.not-available")))
+        stub! #(.. toast (message (t "common.action-not-available")))
         add! (fn [{:keys [kind id] :as item}]
                (if (= kind :model)
                  (-> (data/create-model-reservation! pool-id order id date-range)
