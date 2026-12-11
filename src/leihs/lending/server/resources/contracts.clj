@@ -40,16 +40,41 @@
       (sql/where [:= :contracts.inventory_pool_id pool-id])
       (sql/order-by [:contracts.created_at :desc] [:contracts.id :asc])))
 
+(defn- word-match
+  "Matches one search word against the contract, its reservations' users,
+  delegated users, models, options, items and orders (as legacy)."
+  [word]
+  (let [pattern (str "%" word "%")
+        reservation-cols [:users.login :users.firstname :users.lastname :users.badge_id
+                          :du.login :du.firstname :du.lastname :du.badge_id
+                          :models.manufacturer :models.product :models.version
+                          :options.product :options.version
+                          :items.inventory_code
+                          :orders.purpose]]
+    [:or
+     [:ilike :contracts.compact_id pattern]
+     [:ilike :contracts.purpose pattern]
+     [:ilike :contracts.note pattern]
+     [:exists
+      (-> (sql/select 1)
+          (sql/from :reservations)
+          (sql/join :users [:= :users.id :reservations.user_id])
+          (sql/left-join [:users :du] [:= :du.id :reservations.delegated_user_id]
+                         :orders [:= :orders.id :reservations.order_id]
+                         :options [:= :options.id :reservations.option_id]
+                         :models [:= :models.id :reservations.model_id]
+                         :items [:= :items.id :reservations.item_id])
+          (sql/where [:= :reservations.contract_id :contracts.id]
+                     (into [:or] (map (fn [col] [:ilike col pattern])) reservation-cols)))]]))
+
 (defn apply-filters [sqlmap {:keys [state term to-be-verified start-date end-date]}]
-  (cond-> sqlmap
-    state (sql/where [:= :contracts.state (str/lower-case (name state))])
-    (seq term) (sql/where [:or
-                           [:ilike :contracts.compact_id (str "%" term "%")]
-                           [:ilike :contracts.purpose (str "%" term "%")]
-                           [:ilike :contracts.note (str "%" term "%")]])
-    (some? to-be-verified) (sql/where [:= to-be-verified-expr to-be-verified])
-    start-date (sql/where [:>= :contracts.created_at start-date])
-    end-date (sql/where [:<= :contracts.created_at end-date])))
+  (let [words (some->> term (re-seq #"\S+"))]
+    (cond-> sqlmap
+      state (sql/where [:= :contracts.state (str/lower-case (name state))])
+      (seq words) (as-> m (reduce #(sql/where %1 (word-match %2)) m words))
+      (some? to-be-verified) (sql/where [:= to-be-verified-expr to-be-verified])
+      start-date (sql/where [:>= :contracts.created_at start-date])
+      end-date (sql/where [:<= :contracts.created_at end-date]))))
 
 (defn get-by-id
   "The pool's contract, nil if missing or in another pool."
