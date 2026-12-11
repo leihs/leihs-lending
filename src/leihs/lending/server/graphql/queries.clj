@@ -15,6 +15,7 @@
   {:availability availability/get-calendar
    :availability-changes availability/get-multiple
    :borrowable-quantity models/get-borrowable-quantity
+   :contract contracts/get-one
    :contracts contracts/get-multiple
    :current-user users/get-current
    :entitlement-group entitlement-groups/get-one

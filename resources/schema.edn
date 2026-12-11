@@ -204,6 +204,9 @@
                   :perPage {:type Int}
                   :toBeVerified {:type Boolean}}
            :resolve :orders}
+  :contract {:type :Contract
+             :args {:id {:type (non-null :UUID)}}
+             :resolve :contract}
   :contracts {:type (non-null :ContractList)
               :args {:state {:type :ContractStateEnum}
                      :term {:type String}

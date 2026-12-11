@@ -51,21 +51,20 @@
     start-date (sql/where [:>= :contracts.created_at start-date])
     end-date (sql/where [:<= :contracts.created_at end-date])))
 
-(defn get-one [tx contract-id pool-id]
-  (-> (sql/select :contracts.id
-                  :contracts.compact_id
-                  :contracts.note
-                  :contracts.purpose
-                  [[:upper :contracts.state] :state]
-                  :contracts.created_at
-                  :contracts.updated_at
-                  :contracts.user_id)
-      (sql/from :contracts)
-      (sql/where [:= :contracts.id contract-id])
-      (sql/where [:= :contracts.inventory_pool_id pool-id])
+(defn get-by-id
+  "The pool's contract, nil if missing or in another pool."
+  [tx pool-id id]
+  (-> (base-sqlmap pool-id)
+      (sql/where [:= :contracts.id id])
       sql-format
       (->> (jdbc-query tx))
       first))
+
+(defn get-one
+  "The pool's contract; 404 if missing or in another pool."
+  [{{tx :tx pool-id :pool-id} :request} {:keys [id]} _]
+  (or (get-by-id tx pool-id id)
+      (throw (ex-info "Contract not found" {:status 404}))))
 
 (defn get-multiple
   [{{tx :tx pool-id :pool-id} :request}

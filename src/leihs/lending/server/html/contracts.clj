@@ -247,7 +247,7 @@
 
 (defn show [{:keys [tx pool-id authenticated-entity parameters]}]
   (let [contract-id (get-in parameters [:path :contract-id])
-        contract (contracts-resource/get-one tx contract-id pool-id)]
+        contract (contracts-resource/get-by-id tx pool-id contract-id)]
     (cond
       (nil? contract)
       {:status 404 :headers {"Content-Type" "text/plain"} :body "Not Found"}

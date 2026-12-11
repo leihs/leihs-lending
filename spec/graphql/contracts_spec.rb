@@ -131,4 +131,37 @@ describe "contracts" do
       contracts: {items: [{user: {id: user.id.to_s, email: user.email}}], totalCount: 1}
     })
   end
+
+  describe "contract by id" do
+    def contract_by_id(id)
+      query(<<~GQL, user.id, pool_id: pool.id)
+        { contract(id: "#{id}") { id reservations { id model { id } } } }
+      GQL
+    end
+
+    it "returns the contract with its reservations" do
+      contract = create_contract
+      reservation = Reservation.where(contract_id: contract.id).first
+      expect_graphql_result(contract_by_id(contract.id), {
+        contract: {
+          id: contract.id.to_s,
+          reservations: [{id: reservation.id.to_s, model: {id: model.id.to_s}}]
+        }
+      })
+    end
+
+    it "returns 404 for another pool's contract" do
+      other_pool = create(:inventory_pool)
+      other = Sequel::Model.db.transaction do
+        db_with_disabled_triggers do
+          create(:contract, user: user, inventory_pool: other_pool, state: "open")
+        end
+      end
+      expect_graphql_error(contract_by_id(other.id), status: 404)
+    end
+
+    it "returns 404 for an unknown id" do
+      expect_graphql_error(contract_by_id(SecureRandom.uuid), status: 404)
+    end
+  end
 end
