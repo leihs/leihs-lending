@@ -146,6 +146,8 @@
                       :purpose {:type String}
                       :state {:type (non-null :ContractStateEnum)}
                       :toBeVerified {:type (non-null Boolean)}
+                      :quantity {:type (non-null Int)}
+                      :maxDuration {:type Int}
                       :createdAt {:type (non-null :DateTime)}
                       :updatedAt {:type (non-null :DateTime)}
                       :user {:type (non-null :User) :resolve :user}

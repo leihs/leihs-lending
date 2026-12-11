@@ -139,6 +139,21 @@ describe "contracts" do
     expect_graphql_result(result, {contracts: {items: [{id: contract.id.to_s}], totalCount: 1}})
   end
 
+  it "returns quantity and maxDuration" do
+    contract = create_contract(reservation: {quantity: 2, start_date: "2026-01-05", end_date: "2026-01-09"})
+    Sequel::Model.db.transaction do
+      db_with_disabled_triggers do
+        create(:reservation, user: user, inventory_pool: pool, leihs_model: model, order: nil,
+          contract_id: contract.id, status: "signed", quantity: 3,
+          start_date: "2026-01-05", end_date: "2026-01-06")
+      end
+    end
+    result = query(<<~GQL, user.id, pool_id: pool.id)
+      { contracts { items { quantity maxDuration } } }
+    GQL
+    expect_graphql_result(result, {contracts: {items: [{quantity: 5, maxDuration: 5}]}})
+  end
+
   it "paginates" do
     3.times { create_contract }
     result = query(<<~GQL, user.id, pool_id: pool.id)
