@@ -74,7 +74,7 @@
       (seq words) (as-> m (reduce #(sql/where %1 (word-match %2)) m words))
       (some? to-be-verified) (sql/where [:= to-be-verified-expr to-be-verified])
       start-date (sql/where [:>= :contracts.created_at start-date])
-      end-date (sql/where [:<= :contracts.created_at end-date]))))
+      end-date (sql/where [:< :contracts.created_at (.plusDays end-date 1)]))))
 
 (defn get-by-id
   "The pool's contract, nil if missing or in another pool."

@@ -130,6 +130,15 @@ describe "contracts" do
     expect_graphql_result(result, {contracts: {items: [{id: recent.id.to_s}], totalCount: 1}})
   end
 
+  it "includes contracts created on the end date" do
+    contract = create_contract(created_at: Date.today.to_time + 23 * 3600)
+    create_contract(created_at: (Date.today + 1).to_time)
+    result = query(<<~GQL, user.id, pool_id: pool.id)
+      { contracts(endDate: "#{Date.today}") { items { id } totalCount } }
+    GQL
+    expect_graphql_result(result, {contracts: {items: [{id: contract.id.to_s}], totalCount: 1}})
+  end
+
   it "paginates" do
     3.times { create_contract }
     result = query(<<~GQL, user.id, pool_id: pool.id)

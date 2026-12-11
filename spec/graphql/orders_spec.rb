@@ -41,6 +41,15 @@ describe "orders" do
     expect_graphql_result(result, {orders: {items: [{id: approved.id.to_s}], totalCount: 1}})
   end
 
+  it "includes orders created on the end date" do
+    order = create_order(created_at: Date.today.to_time + 23 * 3600)
+    create_order(created_at: (Date.today + 1).to_time)
+    result = query(<<~GQL, user.id, pool_id: pool.id)
+      { orders(endDate: "#{Date.today}") { items { id } totalCount } }
+    GQL
+    expect_graphql_result(result, {orders: {items: [{id: order.id.to_s}], totalCount: 1}})
+  end
+
   it "paginates" do
     3.times { create_order }
     result = query(<<~GQL, user.id, pool_id: pool.id)
