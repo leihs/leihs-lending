@@ -126,6 +126,8 @@
                    :endDate {:type :Date}
                    :visitType {:type (non-null :VisitTypeEnum)}
                    :isOverdue {:type (non-null Boolean)}
+                   :isApproved {:type (non-null Boolean)
+                                :description "False for a hand over of a not yet approved order."}
                    :quantity {:type (non-null Int)}
                    :withUserToVerify {:type Boolean}
                    :withUserAndModelToVerify {:type Boolean}
@@ -171,6 +173,9 @@
 
  :queries
  {:currentUser {:type (non-null :CurrentUser) :resolve :current-user}
+  :today {:type (non-null :Date)
+          :description "Current date in the time zone of the settings."
+          :resolve :today}
   :user {:type :User
          :args {:id {:type (non-null :UUID)}}
          :resolve :user}

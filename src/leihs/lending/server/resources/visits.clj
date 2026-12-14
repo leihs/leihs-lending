@@ -3,9 +3,10 @@
    [clojure.string :as str]
    [honey.sql :refer [format] :rename {format sql-format}]
    [honey.sql.helpers :as sql]
+   [leihs.core.time-zone :as tz]
    [next.jdbc.sql :refer [query] :rename {query jdbc-query}]))
 
-(defn- base-sqlmap [pool-id]
+(defn- base-sqlmap [pool-id today]
   (-> (sql/select :v.id
                   :v.date
                   :v.reservation_ids
@@ -14,7 +15,8 @@
                   :v.with_user_to_verify
                   :v.with_user_and_model_to_verify
                   :v.user_id
-                  [[:< :v.date [:raw "CURRENT_DATE"]] :is_overdue]
+                  :v.is_approved
+                  [[:< :v.date today] :is_overdue]
                   [{:select [[[:string_agg [:distinct :o.purpose] [:inline "\n"]]]]
                     :from [[:reservations :r]]
                     :join [[:orders :o] [:= :o.id :r.order_id]]
@@ -39,7 +41,7 @@
                      [:and
                       [:= :s.user_id :v.user_id]
                       [:= :s.inventory_pool_id :v.inventory_pool_id]
-                      [:>= :s.suspended_until [:raw "CURRENT_DATE"]]])
+                      [:>= :s.suspended_until today]])
       (sql/where [:= :v.inventory_pool_id pool-id])
       (sql/order-by [:v.date :asc] [:v.id :asc])))
 
@@ -65,7 +67,7 @@
   [{{tx :tx pool-id :pool-id} :request}
    {:keys [date start-date end-date visit-type term verification page per-page]}
    _]
-  (let [rows (-> (base-sqlmap pool-id)
+  (let [rows (-> (base-sqlmap pool-id (tz/today tx))
                  (apply-filters {:date date :start-date start-date :end-date end-date
                                  :visit-type visit-type :term term :verification verification})
                  (sql/limit (or per-page 10))
@@ -77,7 +79,7 @@
 
 (defn get-one
   [{{tx :tx pool-id :pool-id} :request} {:keys [id]} _]
-  (-> (base-sqlmap pool-id)
+  (-> (base-sqlmap pool-id (tz/today tx))
       (sql/where [:= :v.id id])
       sql-format
       (->> (jdbc-query tx))

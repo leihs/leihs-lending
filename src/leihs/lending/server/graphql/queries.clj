@@ -1,5 +1,6 @@
 (ns leihs.lending.server.graphql.queries
   (:require
+   [leihs.lending.server.resources.app-settings :as app-settings]
    [leihs.lending.server.resources.availability :as availability]
    [leihs.lending.server.resources.categories :as categories]
    [leihs.lending.server.resources.contracts :as contracts]
@@ -31,6 +32,7 @@
    :reminders reminders/get-multiple
    :reservation-lines reservations/get-lines
    :reservations reservations/get-multiple
+   :today app-settings/get-today
    :user users/get-one
    :users users/get-multiple
    :visit visits/get-one

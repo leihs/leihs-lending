@@ -173,7 +173,7 @@
              (sql/from :suspensions)
              (sql/join :orders [:= :orders.inventory_pool_id :suspensions.inventory_pool_id])
              (sql/where [:= :orders.id id])
-             (sql/where [:>= :suspensions.suspended_until [:raw "CURRENT_DATE"]])
+             (sql/where [:>= :suspensions.suspended_until (tz/today tx)])
              (sql/where [:or
                          [:= :suspensions.user_id :orders.user_id]
                          [:in :suspensions.user_id

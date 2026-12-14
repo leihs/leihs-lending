@@ -7,7 +7,7 @@ VISITS_GQL = <<~GQL
     visits(visitType: $visitType, date: $date, term: $term,
            verification: $verification, page: $page, perPage: $perPage) {
       items {
-        id visitType date isOverdue quantity
+        id visitType date isOverdue isApproved quantity
         withUserToVerify withUserAndModelToVerify
         projectTitle comment
         user { id firstname lastname }
@@ -45,7 +45,7 @@ describe "visits" do
   end
 
   def create_hand_over(target_user: user, status: "submitted", start_date: next_monday)
-    order = create(:order, user: target_user, inventory_pool: pool)
+    order = create(:order, user: target_user, inventory_pool: pool, state: status)
     create(:reservation,
       user: target_user,
       inventory_pool: pool,
@@ -158,6 +158,39 @@ describe "visits" do
       create_hand_over
       result = visits
       expect(result.dig(:data, :visits, :items, 0, :isOverdue)).to be false
+    end
+  end
+
+  context "isOverdue in the time zone of the settings" do
+    let(:kiritimati_today) { Time.now.in_time_zone("Pacific/Kiritimati").to_date }
+
+    before { create_hand_over(start_date: kiritimati_today - 1) }
+
+    it "is true when the date is before today in that zone" do
+      database[:settings].update(time_zone: "Pacific/Kiritimati")
+      expect(visits.dig(:data, :visits, :items, 0, :isOverdue)).to be true
+    end
+
+    it "is false when the date is not before today in that zone" do
+      database[:settings].update(time_zone: "Pacific/Pago_Pago")
+      expect(visits.dig(:data, :visits, :items, 0, :isOverdue)).to be false
+    end
+  end
+
+  context "isApproved" do
+    it "is false for a hand over of a submitted order" do
+      create_hand_over(status: "submitted")
+      expect(visits.dig(:data, :visits, :items, 0, :isApproved)).to be false
+    end
+
+    it "is true for a hand over of an approved order" do
+      create_hand_over(status: "approved")
+      expect(visits.dig(:data, :visits, :items, 0, :isApproved)).to be true
+    end
+
+    it "is true for a take back" do
+      create_take_back
+      expect(visits.dig(:data, :visits, :items, 0, :isApproved)).to be true
     end
   end
 
