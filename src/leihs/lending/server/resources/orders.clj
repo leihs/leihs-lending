@@ -82,7 +82,7 @@
   (cond-> sqlmap
     (seq states) (sql/where [:in :orders.state (map (comp str/lower-case name) states)])
     start-date (sql/where [:>= :orders.created_at start-date])
-    end-date (sql/where [:<= :orders.created_at end-date])
+    end-date (sql/where [:< :orders.created_at (.plusDays end-date 1)])
     (seq term) (sql/where [:or
                            [:ilike :u.firstname (str "%" term "%")]
                            [:ilike :u.lastname (str "%" term "%")]

@@ -8,7 +8,7 @@ describe "contracts" do
 
   before { grant_pool_access(user, pool) }
 
-  def create_contract(state: "open", user: self.user, delegated_user: nil, **attrs)
+  def create_contract(state: "open", user: self.user, delegated_user: nil, reservation: {}, **attrs)
     Sequel::Model.db.transaction do
       db_with_disabled_triggers do
         contract = create(:contract, user: user, inventory_pool: pool, state: state, **attrs)
@@ -19,7 +19,8 @@ describe "contracts" do
           leihs_model: model,
           order: nil,
           contract_id: contract.id,
-          status: (state == "closed") ? "closed" : "signed")
+          status: (state == "closed") ? "closed" : "signed",
+          **reservation)
         contract
       end
     end
@@ -56,6 +57,70 @@ describe "contracts" do
     expect_graphql_result(result, {contracts: {items: [{purpose: "special research grant"}], totalCount: 1}})
   end
 
+  describe "term" do
+    def search(term)
+      query(<<~GQL, user.id, pool_id: pool.id)
+        { contracts(term: "#{term}") { items { id } totalCount } }
+      GQL
+    end
+
+    def expect_found(term, contract)
+      expect_graphql_result(search(term), {contracts: {items: [{id: contract.id.to_s}], totalCount: 1}})
+    end
+
+    before { create_contract }
+
+    it "matches compact id" do
+      contract = create_contract
+      expect_found(contract.compact_id, contract)
+    end
+
+    it "matches user name, login and badge id" do
+      borrower = create(:user, firstname: "Zyxfirst", lastname: "Zyxlast",
+        login: "zyxlogin", badge_id: "ZYX-123")
+      contract = create_contract(user: borrower)
+      %w[zyxfirst zyxlast zyxlogin zyx-123].each { |term| expect_found(term, contract) }
+    end
+
+    it "matches delegated user" do
+      delegator = create(:user, lastname: "Zyxdelegator")
+      delegation = create(:user, delegator_user_id: delegator.id)
+      contract = create_contract(user: delegation, delegated_user: delegator)
+      expect_found("zyxdelegator", contract)
+    end
+
+    it "matches model" do
+      other_model = create(:leihs_model, manufacturer: "Zyxmaker", product: "Zyxproduct", version: "Zyxversion")
+      contract = create_contract(reservation: {leihs_model: other_model})
+      %w[zyxmaker zyxproduct zyxversion].each { |term| expect_found(term, contract) }
+    end
+
+    it "matches option" do
+      option = create(:option, inventory_pool: pool, product: "Zyxoption", version: "Zyxoptver")
+      contract = create_contract(reservation: {leihs_model: nil, option_id: option.id})
+      %w[zyxoption zyxoptver].each { |term| expect_found(term, contract) }
+    end
+
+    it "matches item inventory code" do
+      item = create(:item, leihs_model: model, inventory_pool: pool, owner: pool, inventory_code: "ZYXINV1")
+      contract = create_contract(reservation: {item_id: item.id})
+      expect_found("zyxinv", contract)
+    end
+
+    it "matches order purpose" do
+      order = create(:order, user: user, inventory_pool: pool, purpose: "Zyxorderpurpose")
+      contract = create_contract(reservation: {order: order})
+      expect_found("zyxorderpurpose", contract)
+    end
+
+    it "requires every word to match" do
+      borrower = create(:user, firstname: "Zyxfirst", lastname: "Zyxlast")
+      contract = create_contract(user: borrower, purpose: "Zyxpurpose")
+      expect_found("zyxfirst  zyxpurpose", contract)
+      expect_graphql_result(search("zyxfirst nomatchzyx"), {contracts: {items: [], totalCount: 0}})
+    end
+  end
+
   it "filters by startDate and endDate" do
     create_contract(created_at: Date.today - 30)
     recent = create_contract(created_at: Date.today - 1)
@@ -63,6 +128,30 @@ describe "contracts" do
       { contracts(startDate: "#{Date.today - 5}", endDate: "#{Date.today}") { items { id } totalCount } }
     GQL
     expect_graphql_result(result, {contracts: {items: [{id: recent.id.to_s}], totalCount: 1}})
+  end
+
+  it "includes contracts created on the end date" do
+    contract = create_contract(created_at: Date.today.to_time + 23 * 3600)
+    create_contract(created_at: (Date.today + 1).to_time)
+    result = query(<<~GQL, user.id, pool_id: pool.id)
+      { contracts(endDate: "#{Date.today}") { items { id } totalCount } }
+    GQL
+    expect_graphql_result(result, {contracts: {items: [{id: contract.id.to_s}], totalCount: 1}})
+  end
+
+  it "returns quantity and maxDuration" do
+    contract = create_contract(reservation: {quantity: 2, start_date: "2026-01-05", end_date: "2026-01-09"})
+    Sequel::Model.db.transaction do
+      db_with_disabled_triggers do
+        create(:reservation, user: user, inventory_pool: pool, leihs_model: model, order: nil,
+          contract_id: contract.id, status: "signed", quantity: 3,
+          start_date: "2026-01-05", end_date: "2026-01-06")
+      end
+    end
+    result = query(<<~GQL, user.id, pool_id: pool.id)
+      { contracts { items { quantity maxDuration } } }
+    GQL
+    expect_graphql_result(result, {contracts: {items: [{quantity: 5, maxDuration: 5}]}})
   end
 
   it "paginates" do
@@ -158,6 +247,39 @@ describe "contracts" do
       expect_graphql_result(query_delegated_user, {
         contracts: {items: [{user: {id: user.id.to_s}, delegatedUser: nil}]}
       })
+    end
+  end
+
+  describe "contract by id" do
+    def contract_by_id(id)
+      query(<<~GQL, user.id, pool_id: pool.id)
+        { contract(id: "#{id}") { id reservations { id model { id } } } }
+      GQL
+    end
+
+    it "returns the contract with its reservations" do
+      contract = create_contract
+      reservation = Reservation.where(contract_id: contract.id).first
+      expect_graphql_result(contract_by_id(contract.id), {
+        contract: {
+          id: contract.id.to_s,
+          reservations: [{id: reservation.id.to_s, model: {id: model.id.to_s}}]
+        }
+      })
+    end
+
+    it "returns 404 for another pool's contract" do
+      other_pool = create(:inventory_pool)
+      other = Sequel::Model.db.transaction do
+        db_with_disabled_triggers do
+          create(:contract, user: user, inventory_pool: other_pool, state: "open")
+        end
+      end
+      expect_graphql_error(contract_by_id(other.id), status: 404)
+    end
+
+    it "returns 404 for an unknown id" do
+      expect_graphql_error(contract_by_id(SecureRandom.uuid), status: 404)
     end
   end
 end
