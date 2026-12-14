@@ -3,6 +3,7 @@
    [leihs.lending.client.lib.utils :refer [jc]]
    [leihs.lending.client.routes.data :rename {loader root-data-loader}]
    [leihs.lending.client.routes.debug.data :as debug-data]
+   [leihs.lending.client.routes.pools.contracts.data :rename {list-loader contracts-list-loader}]
    [leihs.lending.client.routes.pools.orders.data :rename {list-loader orders-list-loader}]
    [leihs.lending.client.routes.pools.orders.edit.data :rename {loader order-edit-loader}]
    [leihs.lending.client.routes.pools.visits.data :rename {list-loader visits-list-loader}]))
@@ -41,6 +42,13 @@
         url (js/URL. (.. route-data -request -url))
         search-params (.-searchParams url)]
     (orders-list-loader pool-id search-params)))
+
+(defn contracts-page
+  [route-data]
+  (let [{:keys [pool-id]} (jc ^js (.-params route-data))
+        url (js/URL. (.. route-data -request -url))
+        search-params (.-searchParams url)]
+    (contracts-list-loader pool-id search-params)))
 
 (defn order-edit-page
   [route-data]

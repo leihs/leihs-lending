@@ -69,6 +69,7 @@
                 :element ($ visits-page)}
 
                {:path "contracts"
+                :loader loader/contracts-page
                 :element ($ contracts-page)}]}]}]}
 
          {:path "*"

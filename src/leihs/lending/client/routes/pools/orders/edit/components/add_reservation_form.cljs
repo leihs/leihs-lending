@@ -60,7 +60,7 @@
                     :end-date (cal/day-key end-date)
                     :user-id (get-in order [:user :id])}
         [catalog-open? set-catalog-open!] (uix/use-state false)
-        stub! #(.. toast (message (t "orders.actions.not-available")))
+        stub! #(.. toast (message (t "common.action-not-available")))
         add-model! (fn [model]
                      (p/do
                        (data/create-model-reservation! pool-id order (:id model) date-range)
