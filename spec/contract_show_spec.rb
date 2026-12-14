@@ -91,7 +91,7 @@ describe "contract show page" do
       contract = create_contract_with_line(owner: owner, pool: pool)
       resp = get_contract(nil, pool.id, contract.id)
       expect(resp.status).to eq(302)
-      expect(resp.headers["location"]).to include("/lending/sign-in")
+      expect(resp.headers["location"]).to include("/sign-in")
     end
 
     it "returns 404 when the contract belongs to a different pool" do

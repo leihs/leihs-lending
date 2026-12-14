@@ -26,7 +26,7 @@ scripts:
       #!/usr/bin/env bash
       set -euo pipefail
       until curl --silent --fail \
-        "http://localhost:${LEIHS_LENDING_HTTP_PORT}/lending/sign-in"; \
+        "http://localhost:${LEIHS_LENDING_HTTP_PORT}/sign-in"; \
         do sleep 1; done
     start_when:
       service is executing:

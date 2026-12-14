@@ -40,7 +40,7 @@
 
           (if (= type :unauthorized)
             ($ AlertDialogAction {:as-child true}
-               ($ :a {:href "/lending/sign-in"}
+               ($ :a {:href "/sign-in"}
                   (t "error.boundary.actions.go_signin")))
             ($ AlertDialogAction {:as-child true}
                ($ Link {:to "/lending/"}

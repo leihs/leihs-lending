@@ -2,9 +2,8 @@
   (:require
    [clojure.string :as str]
    [leihs.core.graphql.helpers :refer [error-as-graphql-object]]
+   [leihs.core.paths :refer [path]]
    [ring.util.response :refer [redirect]]))
-
-(def skip-paths #{"/lending/sign-in"})
 
 (defn- graphql-uri? [uri]
   (or (= uri "/lending/graphql")
@@ -17,8 +16,8 @@
 (defn wrap [handler]
   (fn [{:keys [uri] :as request}]
     (cond
-      (or (skip-paths uri) (graphiql-uri? uri) (:authenticated-entity request)) (handler request)
+      (or (graphiql-uri? uri) (:authenticated-entity request)) (handler request)
       (graphql-uri? uri) {:status 401
                           :body (error-as-graphql-object "UNAUTHENTICATED" "Not authenticated")}
       (and (not= uri "/lending") (not (str/starts-with? uri "/lending/"))) (handler request)
-      :else (redirect "/lending/sign-in"))))
+      :else (redirect (path :sign-in)))))

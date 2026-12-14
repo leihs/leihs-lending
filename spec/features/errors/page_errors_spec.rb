@@ -86,7 +86,7 @@ feature "Page errors" do
       click_on "Go to sign in"
     end
 
-    expect(page).to have_current_path("/lending/sign-in")
+    expect(page).to have_current_path("/sign-in")
   end
 
   scenario "details show the server message" do

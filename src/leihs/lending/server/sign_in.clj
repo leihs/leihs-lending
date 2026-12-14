@@ -31,7 +31,7 @@
       [:h1 "Lending Sign In"]
       [:p "For development and test only"]
       (when error? [:div.error "Invalid credentials"])
-      [:form {:method "POST" :action "/lending/sign-in"}
+      [:form {:method "POST" :action "/sign-in"}
        [:input {:type "hidden" :name ANTI_CSRF_TOKEN_FORM_PARAM_NAME :value csrf-token}]
        [:label "Email / Login"
         [:input {:type "text" :name "user" :autofocus true}]]

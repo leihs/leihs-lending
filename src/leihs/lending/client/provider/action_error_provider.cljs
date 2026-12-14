@@ -28,7 +28,7 @@
               ($ :<>
                  ($ AlertDialogCancel (t "error.boundary.actions.close"))
                  ($ AlertDialogAction {:as-child true}
-                    ($ :a {:href "/lending/sign-in"}
+                    ($ :a {:href "/sign-in"}
                        (t "error.boundary.actions.go_signin"))))
 
               ($ AlertDialogAction (t "error.boundary.actions.close"))))))))

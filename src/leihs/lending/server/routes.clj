@@ -12,7 +12,7 @@
    [reitit.ring.coercion :as coercion]))
 
 (def routes
-  [["/lending/sign-in"
+  [["/sign-in"
     {:get {:handler sign-in/get-handler}
      :post {:handler sign-in/post-handler}}]
    ["/sign-out"

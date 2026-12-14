@@ -7,21 +7,21 @@ feature "Sign-in / Sign-out" do
 
   scenario "redirect to sign-in when unauthenticated" do
     visit "/lending/"
-    expect(page).to have_current_path("/lending/sign-in")
+    expect(page).to have_current_path("/sign-in")
   end
 
   scenario "sign-in with invalid credentials shows error" do
-    visit "/lending/sign-in"
+    visit "/sign-in"
     fill_in "user", with: @user.login
     fill_in "password", with: "wrong"
     click_button "Sign in"
 
     expect(page).to have_content("Invalid credentials")
-    expect(page).to have_current_path("/lending/sign-in")
+    expect(page).to have_current_path("/sign-in")
   end
 
   scenario "sign-in with valid credentials lands on home page" do
-    visit "/lending/sign-in"
+    visit "/sign-in"
     fill_in "user", with: @user.login
     fill_in "password", with: "password"
     click_button "Sign in"
@@ -31,7 +31,7 @@ feature "Sign-in / Sign-out" do
   end
 
   scenario "sign-out clears session and redirects to sign-in" do
-    visit "/lending/sign-in"
+    visit "/sign-in"
     fill_in "user", with: @user.login
     fill_in "password", with: "password"
     click_button "Sign in"
@@ -53,6 +53,6 @@ feature "Sign-in / Sign-out" do
     # Click logout button in the dropdown menu
     click_button "Logout"
 
-    expect(page).to have_current_path("/lending/sign-in")
+    expect(page).to have_current_path("/sign-in")
   end
 end

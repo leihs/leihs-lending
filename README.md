@@ -10,7 +10,7 @@ Management backend for leihs lending pools. Provides a GraphQL API and a web int
 bin/dev-run-backend
 ```
 
-Sign in at http://localhost:3270/lending/sign-in (password auth, dev only).
+Sign in at http://localhost:3270/sign-in (password auth, dev only).
 
 ## Build uberjar
 
@@ -166,7 +166,7 @@ Pool-owned tables carry `inventory_pool_id`. Each resolver scopes ids it receive
 Request goes through (in order):
 
 1. `session/wrap-authenticate` — loads user from session cookie into `:authenticated-entity`
-2. `authenticate/wrap` — redirects/401s unauthenticated requests (skips `/lending/sign-in` and root GraphQL)
+2. `authenticate/wrap` — redirects/401s unauthenticated requests under `/lending` (skips root GraphQL)
 3. `authorize/wrap` — checks user has `lending_manager` or `inventory_manager` role in `:pool-id`
 
 Pool roles:

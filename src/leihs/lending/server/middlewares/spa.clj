@@ -14,7 +14,7 @@
            (include-js "/lending/assets/js/libs.js")
            (include-js "/lending/assets/js/main.js")])})
 
-(def ^:private no-spa-uris #{"/lending/sign-in" "/lending/graphiql"})
+(def ^:private no-spa-uris #{"/sign-in" "/lending/graphiql"})
 
 (def ^:private no-spa-patterns [#"^/lending/assets/"
                                 #"/lending/[^/]+/graphiql$"
