@@ -2,6 +2,7 @@
   (:require
    [honey.sql :refer [format] :rename {format sql-format}]
    [honey.sql.helpers :as sql]
+   [leihs.lending.server.resources.images :as images]
    [next.jdbc.sql :refer [query] :rename {query jdbc-query}]))
 
 (def base-sqlmap
@@ -16,6 +17,14 @@
         sql-format
         (->> (jdbc-query tx))
         first)))
+
+(defn get-thumbnail-url
+  [{{tx :tx} :request} _ option]
+  (images/data-url tx option true))
+
+(defn get-image-url
+  [{{tx :tx} :request} _ option]
+  (images/data-url tx option false))
 
 (defn get-by-inventory-code
   "The pool's option, case-insensitive."

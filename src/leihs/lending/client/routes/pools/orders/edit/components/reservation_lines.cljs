@@ -12,7 +12,7 @@
    ["react-i18next" :refer [useTranslation]]
    ["sonner" :refer [toast]]
    [leihs.lending.client.components.entities.model-badge :refer [ModelBadge]]
-   [leihs.lending.client.components.entities.model-image :refer [ModelImage]]
+   [leihs.lending.client.components.entities.inventory-image :refer [InventoryImage]]
    [leihs.lending.client.lib.date-utils :refer [date-from-iso duration-days
                                                 format-weekday-date]]
    [leihs.lending.client.lib.utils :refer [cj]]
@@ -109,7 +109,7 @@
                        :aria-label (t "orders.edit.select-line")
                        :on-checked-change toggle!}))
        ($ TableCell {:class-name "w-16"}
-          ($ ModelImage {:model model :use-image use-model-image}))
+          ($ InventoryImage {:entity model :use-image use-model-image}))
        ($ TableCell {:class-name "w-12"}
           ($ ModelBadge {:type (-> model :type)}))
        ($ TableCell {:class-name "w-full font-semibold whitespace-normal"}
@@ -153,7 +153,7 @@
    calendar, `on-swap-model-line` its model swap, `on-delete-line` deletes a line, `on-apply-range` gets a group's
    start and end date unless they equal `applied-range`, offered only when
    there are several groups. `use-model-image` loads a model's full-size image
-   (see ModelImage)."
+   (see InventoryImage)."
   [{:keys [lines selected toggle! toggle-many! applied-range on-apply-range
            on-edit-line on-swap-model-line on-delete-line use-model-image]}]
   (let [[t] (useTranslation)

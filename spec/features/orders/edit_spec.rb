@@ -185,11 +185,11 @@ feature "Edit order" do
     create_reservation(camera)
 
     visit_edit_page
-    thumbnail = line_of(camera).find("[data-test-id='model-image'] img")
+    thumbnail = line_of(camera).find("[data-test-id='inventory-image'] img")
     expect(thumbnail[:src]).to eq("data:image/jpeg;base64,VEhVTUI=")
     thumbnail.click
 
-    within find("[data-test-id='model-image-dialog']") do
+    within find("[data-test-id='inventory-image-dialog']") do
       expect(page).to have_content("Kamera")
       expect(page).to have_css("img[src='data:image/jpeg;base64,RlVMTA==']")
     end

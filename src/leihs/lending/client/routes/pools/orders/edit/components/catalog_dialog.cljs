@@ -12,7 +12,7 @@
    ["react-i18next" :refer [useTranslation]]
    [clojure.string :as str]
    [leihs.lending.client.components.entities.model-badge :refer [ModelBadge]]
-   [leihs.lending.client.components.entities.model-image :refer [ModelImage]]
+   [leihs.lending.client.components.entities.inventory-image :refer [InventoryImage]]
    [leihs.lending.client.lib.date-utils :refer [date-from-iso]]
    [leihs.lending.client.lib.hooks :as hooks]
    [leihs.lending.client.lib.utils :refer [cj]]
@@ -31,7 +31,7 @@
                  :data-test-id "catalog-model"
                  :data-unavailable unavailable?}
        ($ TableCell {:class-name "w-16"}
-          ($ ModelImage {:model model :use-image data/use-model-image}))
+          ($ InventoryImage {:entity model :use-image data/use-model-image}))
        ($ TableCell {:class-name "w-12"}
           ($ ModelBadge {:type (if (:isPackage model) "Package" (:type model))}))
        ($ TableCell {:class-name "w-full font-semibold whitespace-normal"}

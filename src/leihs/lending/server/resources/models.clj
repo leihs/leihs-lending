@@ -4,7 +4,7 @@
    [honey.sql :refer [format] :rename {format sql-format}]
    [honey.sql.helpers :as sql]
    [leihs.core.resources.categories.descendents :as descendents]
-   [leihs.core.resources.images.core :as images]
+   [leihs.lending.server.resources.images :as images]
    [leihs.lending.server.resources.items :as items]
    [next.jdbc.sql :refer [query] :rename {query jdbc-query}]))
 
@@ -67,32 +67,13 @@
       first
       :count))
 
-(defn- image-data-url
-  "Base64 data URL of the model's cover image (or its thumbnail) when a cover is
-  set, else of any such image attached to the model itself."
-  [tx {:keys [id cover-image-id]} thumbnail?]
-  (some-> (-> (sql/select :images.content)
-              (sql/from :images)
-              (sql/where [:= :images.thumbnail thumbnail?])
-              (sql/where (if cover-image-id
-                           [:or
-                            [:= :images.id cover-image-id]
-                            [:= :images.parent_id cover-image-id]]
-                           [:= :images.target_id id]))
-              (sql/limit 1)
-              sql-format
-              (->> (jdbc-query tx))
-              first
-              :content)
-          images/prefix-with-data-url))
-
 (defn get-thumbnail-url
   [{{tx :tx} :request} _ model]
-  (image-data-url tx model true))
+  (images/data-url tx model true))
 
 (defn get-image-url
   [{{tx :tx} :request} _ model]
-  (image-data-url tx model false))
+  (images/data-url tx model false))
 
 (defn get-multiple
   "Page of models lendable in the pool, by name, with total count."

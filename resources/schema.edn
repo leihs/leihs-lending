@@ -98,7 +98,13 @@
                               :name {:type (non-null String)}}}
   :Option {:fields {:id {:type (non-null :UUID)}
                     :name {:type String}
-                    :manufacturer {:type String}}}
+                    :manufacturer {:type String}
+                    :thumbnailUrl {:type String
+                                   :description "Base64 data URL of the option's thumbnail image"
+                                   :resolve :option-thumbnail-url}
+                    :imageUrl {:type String
+                               :description "Base64 data URL of the option's full-size image"
+                               :resolve :option-image-url}}}
   :Reservation {:fields {:id {:type (non-null :UUID)}
                          :startDate {:type :Date}
                          :endDate {:type :Date}

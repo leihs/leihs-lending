@@ -26,6 +26,8 @@
    :model-thumbnail-url models/get-thumbnail-url
    :models models/get-multiple
    :option options/get-one
+   :option-image-url options/get-image-url
+   :option-thumbnail-url options/get-thumbnail-url
    :order orders/get-one
    :orders orders/get-multiple
    :period-availability availability/get-period
