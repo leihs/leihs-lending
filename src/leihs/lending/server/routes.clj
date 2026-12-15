@@ -5,11 +5,17 @@
    [leihs.lending.server.home :as home]
    [leihs.lending.server.html.contracts :as html-contracts]
    [leihs.lending.server.middlewares.authorize :as authorize]
+   [leihs.lending.server.middlewares.path-coercion :as path-coercion]
    [leihs.lending.server.middlewares.pool-id :as pool-id]
    [leihs.lending.server.sign-in :as sign-in]
    [reitit.coercion.malli :as malli-coercion]
    [reitit.ring :as reitit-ring]
    [reitit.ring.coercion :as coercion]))
+
+(def ^:private not-found
+  {:status 404
+   :headers {"Content-Type" "text/plain"}
+   :body "Not Found"})
 
 (def routes
   [["/sign-in"
@@ -37,11 +43,10 @@
   (reitit-ring/ring-handler
    (reitit-ring/router routes
                        {:data {:coercion malli-coercion/coercion
-                               :middleware [coercion/coerce-request-middleware]}})
+                               :middleware [path-coercion/wrap-not-found
+                                            coercion/coerce-request-middleware]}})
    (reitit-ring/create-default-handler
-    {:not-found (fn [_] {:status 404
-                         :headers {"Content-Type" "text/plain"}
-                         :body "Not Found"})
+    {:not-found (constantly not-found)
      :method-not-allowed (fn [_] {:status 405
                                   :headers {"Content-Type" "text/plain"}
                                   :body "Method Not Allowed"})})))

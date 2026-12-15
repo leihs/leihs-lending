@@ -26,14 +26,14 @@
       (sql/where [:= :items.is_borrowable true])))
 
 (defn children-by-parent-id
-  "Item children (package contents) per parent item, keyed by parent_id."
+  "Item children (package contents) per parent item, keyed by parent_id,
+  sorted by model name and inventory code."
   [tx item-ids]
-  (-> (sql/select [:items.parent_id :parent_id]
-                  [:items.inventory_code :inventory_code]
-                  [:models.name :model_name])
-      (sql/from :items)
+  (-> base-sqlmap
+      (sql/select [:models.name :model_name])
       (sql/join :models [:= :models.id :items.model_id])
       (sql/where [:in :items.parent_id item-ids])
+      (sql/order-by :models.name :items.inventory_code)
       sql-format
       (->> (jdbc-query tx))
       (->> (group-by :parent_id))))

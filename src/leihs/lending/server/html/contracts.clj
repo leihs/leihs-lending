@@ -4,8 +4,9 @@
    [hiccup2.core :as hiccup]
    [leihs.core.languages :as lang]
    [leihs.core.settings :refer [settings]]
+   [leihs.core.time-zone :as time-zone]
    [leihs.core.user.permissions :as permissions]
-   [leihs.lending.server.i18n :refer [t]]
+   [leihs.lending.server.i18n :refer [format-date format-number t]]
    [leihs.lending.server.resources.accessories :as accessories]
    [leihs.lending.server.resources.contracts :as contracts-resource]
    [leihs.lending.server.resources.inventory-pools :as inventory-pools]
@@ -14,12 +15,11 @@
    [leihs.lending.server.resources.reservations :as reservations]
    [leihs.lending.server.resources.users :as users])
   (:import
-   [com.google.zxing BarcodeFormat]
+   [com.google.zxing BarcodeFormat EncodeHintType]
    [com.google.zxing.client.j2se MatrixToImageWriter]
    [com.google.zxing.oned Code128Writer]
    [java.io ByteArrayOutputStream]
-   [java.time LocalDate]
-   [java.time.format DateTimeFormatter]
+   [java.time ZoneOffset]
    [java.time.temporal WeekFields]
    [java.util Base64]))
 
@@ -29,42 +29,25 @@
         (users/delegated-user-of? tx user-id (:user_id contract))
         (permissions/manager-in-pool? pool-id authenticated-entity))))
 
-(def ^:private date-formatter (DateTimeFormatter/ofPattern "dd.MM.yyyy"))
-
-(defn- format-date
-  "next.jdbc reads date/timestamp columns as java.time.LocalDate/LocalDateTime
-   -- DateTimeFormatter formats either directly, no LocalDate/LocalDateTime
-   distinction needed."
+(defn- week-of-year
+  "ISO 8601 week number, zero-padded like legacy."
   [date]
-  (when date (.format date-formatter date)))
-
-(defn- week-of-year [date]
-  (.get date (.weekOfWeekBasedYear WeekFields/ISO)))
+  (format "%02d" (.get date (.weekOfWeekBasedYear WeekFields/ISO))))
 
 (defn- barcode-data-uri
   "Code128 barcode PNG, base64-embedded -- mirrors legacy's
   barcode_for_contract (Barby::Code128B, height: 25, ~1px/module), including
   the ' C ' prefix in case downstream scanning tooling depends on it to
   identify contract barcodes. Width 0 makes zxing auto-size to the minimal
-  width the content needs at 1px/module, matching Barby's default."
+  width the content needs at 1px/module. Margin 0 drops the quiet zone so
+  the bars align with the text; contract.css adds back Barby's 10px top margin."
   [compact-id]
   (let [content (str " C " compact-id)
-        matrix (.encode (Code128Writer.) content BarcodeFormat/CODE_128 0 25)
+        matrix (.encode (Code128Writer.) content BarcodeFormat/CODE_128 0 25
+                        {EncodeHintType/MARGIN (int 0)})
         baos (ByteArrayOutputStream.)]
     (MatrixToImageWriter/writeToStream matrix "PNG" baos)
     (str "data:image/png;base64," (.encodeToString (Base64/getEncoder) (.toByteArray baos)))))
-
-(defn- group-thousands [int-str]
-  (->> int-str
-       reverse
-       (partition-all 3)
-       (map (fn [chunk] (apply str (reverse chunk))))
-       reverse
-       (str/join "'")))
-
-(defn- format-currency [n]
-  (let [[int-part dec-part] (str/split (format "%.2f" (double n)) #"\.")]
-    (str (group-thousands int-part) "." dec-part)))
 
 (defn- nl->br
   "Legacy renders this text through Rails' simple_format, which turns
@@ -76,10 +59,29 @@
 (defn- full-name [user]
   (when user (str (:firstname user) " " (:lastname user))))
 
-(defn- returned-by [line]
-  (let [name (str/trim
-              (str (:returned_to_user_firstname line) " " (:returned_to_user_lastname line)))]
-    (when-not (str/blank? name) name)))
+(defn- returned-by
+  "Legacy's User#short_name: full name for delegations, else initial and
+  last name, falling back to login and email."
+  [{:keys [returned_to_user_firstname returned_to_user_lastname returned_to_user_login
+           returned_to_user_email returned_to_user_delegator_user_id]}]
+  (let [full (str/trim (str returned_to_user_firstname " " returned_to_user_lastname))
+        short (str/trim (str (when-not (str/blank? returned_to_user_firstname)
+                               (str (first returned_to_user_firstname) "."))
+                             " " returned_to_user_lastname))]
+    (if returned_to_user_delegator_user_id
+      (not-empty full)
+      (or (not-empty short)
+          (not-empty (str/trim (str returned_to_user_login)))
+          returned_to_user_email))))
+
+(defn- created-on
+  "Date the contract was created, in the settings time zone -- created_at
+  holds UTC wall-clock time."
+  [contract time-zone-name]
+  (-> (:created_at contract)
+      (.atZone ZoneOffset/UTC)
+      (.withZoneSameInstant (time-zone/zone-id time-zone-name))
+      .toLocalDate))
 
 (defn- contract-data [tx pool-id contract locale]
   (let [contract-id (:id contract)
@@ -108,8 +110,10 @@
         contact-details (orders/contact-details-for-contract tx contract-id)
         app-settings (settings tx [:local_currency_string
                                    :contract_lending_party_string
-                                   :include_customer_email_in_contracts])]
+                                   :include_customer_email_in_contracts
+                                   :time_zone])]
     {:contract contract
+     :created-on (created-on contract (:time_zone app-settings))
      :user user
      :delegated-user delegated-user
      :handed-over-by-user handed-over-by-user
@@ -121,9 +125,8 @@
      :contact-details contact-details
      :app-settings app-settings
      :total-price (->> lines (keep :price) (reduce + 0))
+     :today (time-zone/today tx)
      :locale locale}))
-
-;; -- rendering --------------------------------------------------------------
 
 (defn- line-model-cell [line accessories-by-model children-by-item]
   [:td.model_name
@@ -150,15 +153,15 @@
         [:td.end_date (t :contract.end-date locale)]
         [:td.returning_date (t :contract.return locale)]]]
       [:tbody
-       (for [line (sort-by :model_name lines)]
+       (for [line lines]
          [:tr {:style "vertical-align: top"}
           [:td.quantity (:quantity line)]
           [:td.inventory_code (:item_inventory_code line)]
           (line-model-cell line accessories-by-model children-by-item)
-          [:td.end_date (format-date (:end_date line))]
+          [:td.end_date (format-date (:end_date line) locale)]
           [:td.returning_date
            (when (:returned_date line)
-             (list (format-date (:returned_date line)) " " (returned-by line)))]])]]]))
+             (list (format-date (:returned_date line) locale) " " (returned-by line)))]])]]]))
 
 (defn- customer-section [user delegated-user locale]
   (let [contact (or delegated-user user)]
@@ -190,17 +193,17 @@
           [:span.email {:style "display: block"} (str/join " / " contact-details)]])
        [:div.clear]])))
 
-(defn- page [{:keys [contract user delegated-user handed-over-by-user pool
+(defn- page [{:keys [contract created-on user delegated-user handed-over-by-user pool
                      returned-lines not-returned-lines accessories-by-model
                      children-by-item contact-details app-settings total-price
-                     locale]}]
+                     today locale]}]
   (str
    "<!DOCTYPE html>"
    (hiccup/html
-    [:html
+    [:html {:lang locale}
      [:head
       [:meta {:charset "utf-8"}]
-      [:title (str "Lending Contract No. " (:compact_id contract) " | leihs")]
+      [:title (str (t :contract.page-title locale {:id (:compact_id contract)}) " | leihs")]
       [:link {:rel "stylesheet" :href "/lending/print/contract.css"}]]
      [:body
       [:div.contract
@@ -208,9 +211,9 @@
         [:img {:src (barcode-data-uri (:compact_id contract))}]]
        [:h1
         (t :contract.title locale {:id (:compact_id contract)
-                                   :date (format-date (:created_at contract))})
-        [:span.weeknumber " W" (week-of-year (:created_at contract))]]
-       [:div.date (format-date (LocalDate/now))]
+                                   :date (format-date created-on locale)})
+        [:span.weeknumber " W" (week-of-year created-on)]]
+       [:div.date (format-date today locale)]
 
        [:section.parties
         (customer-section user delegated-user locale)
@@ -226,24 +229,24 @@
 
        [:section.total-value
         [:p [:strong (t :contract.total-price locale)]]
-        [:p (str (format-currency total-price) " "
+        [:p (str (format-number total-price locale) " "
                  (:local_currency_string app-settings))]]
 
        [:section.dontbreak
         [:section.purposes
          [:h2 (t :contract.purpose locale)]
          [:p (nl->br (:purpose contract))]]
-        (when (:note contract)
-          [:section.note
-           [:h2 (t :contract.additional-notes locale)]
-           [:p (nl->br (:note contract))]])
+        [:section.note
+         (when (:note contract)
+           (list [:h2 (t :contract.additional-notes locale)]
+                 [:p (nl->br (:note contract))]))]
         [:section.terms_and_signature
          [:p.terms (t :contract.terms locale)]
          [:hr]
-         [:span (t :contract.signature locale)]]]
+         [:span (t :contract.signature locale)]]
 
-       (when handed-over-by-user
-         [:section [:p (t :contract.served-by locale {:name (full-name handed-over-by-user)})]])]]])))
+        (when handed-over-by-user
+          [:section [:p (t :contract.served-by locale {:name (full-name handed-over-by-user)})]])]]]])))
 
 (defn show [{:keys [tx pool-id authenticated-entity parameters]}]
   (let [contract-id (get-in parameters [:path :contract-id])
@@ -256,10 +259,11 @@
       {:status 403 :headers {"Content-Type" "text/plain"} :body "Forbidden"}
 
       :else
-      (let [locale (->> contract
-                        :user_id
+      (let [locale (->> authenticated-entity
+                        :id
                         (lang/get-the-one-to-use tx)
                         :locale)]
         {:status 200
-         :headers {"Content-Type" "text/html; charset=utf-8"}
+         :headers {"Content-Type" "text/html; charset=utf-8"
+                   "Cache-Control" "no-store"}
          :body (page (contract-data tx pool-id contract locale))}))))

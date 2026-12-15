@@ -57,6 +57,9 @@
        [:models.is_package :model_is_package]
        [:ru.firstname :returned_to_user_firstname]
        [:ru.lastname :returned_to_user_lastname]
+       [:ru.login :returned_to_user_login]
+       [:ru.email :returned_to_user_email]
+       [:ru.delegator_user_id :returned_to_user_delegator_user_id]
        [[:case
          [:!= :reservations.item_id nil] [:* :items.price :reservations.quantity]
          [:!= :reservations.option_id nil] [:* :options.price :reservations.quantity]
@@ -73,15 +76,16 @@
       (sql/left-join :options [:= :options.id :reservations.option_id])
       (sql/left-join [:users :ru] [:= :ru.id :reservations.returned_to_user_id])
       (sql/where [:= :reservations.contract_id contract-id])
-      (sql/order-by [[:coalesce :models.name :options.name] :asc] [:items.inventory_code :asc])
+      (sql/order-by :reservations.start_date
+                    [[:trim [:coalesce :models.name :options.name]] :asc]
+                    [:items.inventory_code :asc])
       sql-format
       (->> (jdbc-query tx))))
 
 (defn contract-handed-over-by-user-id [tx contract-id]
-  (-> (sql/select :handed_over_by_user_id)
-      (sql/from :reservations)
-      (sql/where [:= :contract_id contract-id])
-      (sql/where [:!= :handed_over_by_user_id nil])
+  (-> base-sqlmap
+      (sql/where [:= :reservations.contract_id contract-id])
+      (sql/where [:!= :reservations.handed_over_by_user_id nil])
       (sql/limit 1)
       sql-format
       (->> (jdbc-query tx))

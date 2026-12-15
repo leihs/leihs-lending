@@ -66,6 +66,10 @@ section {
   width: 100%;
 }
 
+.barcode img {
+  top: 10px;
+}
+
 h1 {
   font-size: 13pt;
   display: block;

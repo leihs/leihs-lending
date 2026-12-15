@@ -100,6 +100,17 @@ describe "contract show page" do
       resp = get_contract(owner.id, other_pool.id, contract.id)
       expect(resp.status).to eq(404)
     end
+
+    it "returns 404 for a malformed contract id" do
+      resp = get_contract(owner.id, pool.id, "foo")
+      expect(resp.status).to eq(404)
+    end
+
+    it "forbids caching the page" do
+      contract = create_contract_with_line(owner: owner, pool: pool)
+      resp = get_contract(owner.id, pool.id, contract.id)
+      expect(resp.headers["cache-control"]).to eq("no-store")
+    end
   end
 
   describe "content" do
@@ -135,7 +146,7 @@ describe "contract show page" do
 
       expect(body).to include("Returned Items")
       expect(body).to include("Borrowed Items")
-      expect(body).to include("Rita Returner")
+      expect(body).to include("R. Returner")
       # RET1 belongs under "Returned Items", which legacy/the port render above "Borrowed Items"
       expect(body.index("RET1")).to be < body.index("Borrowed Items")
       expect(body.index("Borrowed Items")).to be < body.index("OPEN1")
@@ -215,6 +226,52 @@ describe "contract show page" do
       resp = get_contract(owner.id, pool.id, contract.id)
       expect(resp.body).to include(owner.firstname)
       expect(resp.body).to include(owner.lastname)
+    end
+  end
+
+  describe "localization" do
+    let(:owner) { create(:user, language_locale: "en-GB") }
+
+    def create_new_year_contract(created_at: Time.new(2026, 1, 1, 12), **line_attrs)
+      contract = create_contract_with_line(owner: owner, pool: pool, **line_attrs)
+      database[:contracts].where(id: contract.id).update(created_at: created_at)
+      contract
+    end
+
+    it "renders in the viewer's language, not the borrower's" do
+      manager = create(:user, language_locale: "gsw-CH")
+      grant_pool_access(manager, pool, role: "group_manager")
+      contract = create_new_year_contract
+
+      body = get_contract(manager.id, pool.id, contract.id).body
+      expect(body).to include("Leivertrag Nr. #{contract.compact_id} vom 01.01.2026")
+      expect(body).to include("Uuslehner:in")
+      expect(body).not_to include("Lending Contract")
+    end
+
+    it "numbers weeks per ISO 8601 (1 Jan 2027 belongs to W53 of 2026)" do
+      contract = create_new_year_contract(created_at: Time.new(2027, 1, 1, 12))
+      body = get_contract(owner.id, pool.id, contract.id).body
+      expect(body).to include("W53")
+    end
+
+    it "dates the contract in the settings time zone (created_at holds UTC)" do
+      database[:settings].update(time_zone: "Europe/Zurich")
+      contract = create_new_year_contract(created_at: "2027-01-03 23:30:00")
+      body = get_contract(owner.id, pool.id, contract.id).body
+      expect(body).to include("from 04/01/2027")
+      expect(body).to include("W01")
+    end
+
+    it "formats dates and amounts in the viewer's locale" do
+      viewer = create(:user, language_locale: "en-US")
+      add_delegate(viewer, owner)
+      option = create(:option, inventory_pool: pool, price: 1000)
+      contract = create_new_year_contract(leihs_model: nil, option_id: option.id, quantity: 2)
+
+      body = get_contract(viewer.id, pool.id, contract.id).body
+      expect(body).to include("from 01/01/2026")
+      expect(body).to include("2,000.00")
     end
   end
 end
