@@ -13,8 +13,8 @@ task_defaults:
     - cider-ci/task-components/ruby-bundle.yml
     - cider-ci/task-components/uberjar.yml
     - cider-ci/task-components/service.yml
-    - cider-ci/task-components/asdf-firefox.yml
-    - cider-ci/task-components/asdf-geckodriver.yml
+    - cider-ci/task-components/firefox-setup.yml
+    - cider-ci/task-components/geckodriver-setup.yml
 
   ports:
     LEIHS_LENDING_HTTP_PORT:
@@ -43,9 +43,9 @@ task_defaults:
     test:
       start_when:
         geckodriver is installed:
-          script_key: lending-geckodriver-asdf-install
+          script_key: lending-geckodriver-setup
         firefox is installed:
-          script_key: lending-firefox-asdf-install
+          script_key: lending-firefox-setup
       body: |
         #!/usr/bin/env bash
         set -euo pipefail
