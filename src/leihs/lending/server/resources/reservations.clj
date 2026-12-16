@@ -34,14 +34,15 @@
         sql-format
         (->> (jdbc-query tx)))))
 
-(defn get-with-details-for-contract
-  "Contract-show lines: one row per reservation, with item/model display fields
-  and a price computed per legacy Reservation#price_or_max_price -- item.price
-  when handed over, else the pool's costliest borrowable item for that model.
+(defn- details-sqlmap
+  "Lines of the printable documents: one row per reservation, with item/model
+  display fields and a price computed per legacy
+  Reservation#price_or_max_price -- item.price when an item is assigned, else
+  the pool's costliest borrowable item for that model.
   OptionLine rows (model_id/item_id nil, option_id set) fall back to the
   option's own inventory_code/name/price, mirroring legacy's Option#model
   returning itself."
-  [tx contract-id pool-id]
+  [pool-id]
   (-> (sql/select
        :reservations.id
        :reservations.quantity
@@ -51,6 +52,10 @@
        [:items.id :item_id]
        [[:coalesce :items.inventory_code :options.inventory_code] :item_inventory_code]
        [:items.serial_number :item_serial_number]
+       [:items.shelf :item_shelf]
+       [:rooms.name :item_room_name]
+       [:options.id :option_id]
+       [:pickup_locations.name :pickup_location_name]
        [:models.id :model_id]
        [[:coalesce :models.name :options.name] :model_name]
        [:models.type :model_type]
@@ -63,22 +68,36 @@
        [[:case
          [:!= :reservations.item_id nil] [:* :items.price :reservations.quantity]
          [:!= :reservations.option_id nil] [:* :options.price :reservations.quantity]
-         :else [:* (-> (sql/select [[:max :fallback_items.price] :v])
-                       (sql/from [:items :fallback_items])
-                       (sql/where [:= :fallback_items.model_id :reservations.model_id])
-                       (sql/where [:= :fallback_items.inventory_pool_id pool-id])
-                       (sql/where [:= :fallback_items.is_borrowable true]))
+         :else [:* (-> (sql/select [[:max :items.price]])
+                       (sql/from :items)
+                       (items/where-borrowable pool-id)
+                       (sql/where [:= :items.model_id :reservations.model_id]))
                 :reservations.quantity]]
         :price])
       (sql/from :reservations)
       (sql/left-join :items [:= :items.id :reservations.item_id])
+      (sql/left-join :rooms [:= :rooms.id :items.room_id])
       (sql/left-join :models [:= :models.id :reservations.model_id])
       (sql/left-join :options [:= :options.id :reservations.option_id])
       (sql/left-join [:users :ru] [:= :ru.id :reservations.returned_to_user_id])
-      (sql/where [:= :reservations.contract_id contract-id])
+      (sql/left-join :pickup_locations
+                     [:= :pickup_locations.id :reservations.pickup_location_id])
+      (sql/where [:= :reservations.inventory_pool_id pool-id])
       (sql/order-by :reservations.start_date
                     [[:trim [:coalesce :models.name :options.name]] :asc]
-                    [:items.inventory_code :asc])
+                    [:items.inventory_code :asc]
+                    :reservations.end_date
+                    :reservations.id)))
+
+(defn get-with-details-for-contract [tx contract-id pool-id]
+  (-> (details-sqlmap pool-id)
+      (sql/where [:= :reservations.contract_id contract-id])
+      sql-format
+      (->> (jdbc-query tx))))
+
+(defn get-with-details [tx ids pool-id]
+  (-> (details-sqlmap pool-id)
+      (sql/where [:in :reservations.id ids])
       sql-format
       (->> (jdbc-query tx))))
 

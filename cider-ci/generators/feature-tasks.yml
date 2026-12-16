@@ -463,6 +463,11 @@
   environment_variables:
     FEATURE_NAME: "Edit order 28"
     FEATURE: './spec/features/orders/edit_spec.rb[1:28]'
+'./spec/features/orders/edit_spec.rb[1:29]':
+  name: "Edit order 29"
+  environment_variables:
+    FEATURE_NAME: "Edit order 29"
+    FEATURE: './spec/features/orders/edit_spec.rb[1:29]'
 './spec/features/orders/filters_spec.rb[1:1]':
   name: "Orders filters 01"
   environment_variables:

@@ -18,7 +18,7 @@
 
 (def ^:private no-spa-patterns [#"^/lending/assets/"
                                 #"/lending/[^/]+/graphiql$"
-                                #"^/lending/[^/]+/contracts/[^/]+$"])
+                                #"^/lending/[^/]+/contracts/[^/]+(/(value|picking)-list)?$"])
 
 (defn- spa-uri? [uri]
   (and (not (no-spa-uris uri))

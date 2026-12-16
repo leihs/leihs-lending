@@ -1,5 +1,7 @@
 (ns leihs.lending.server.middlewares.authorize
-  (:require [leihs.core.graphql.helpers :refer [error-as-graphql-object]]))
+  (:require
+   [leihs.core.graphql.helpers :refer [error-as-graphql-object]]
+   [leihs.core.user.permissions :as permissions]))
 
 (def AUTHORIZED-ROLES #{"lending_manager" "inventory_manager"})
 
@@ -17,5 +19,13 @@
 (defn wrap [handler]
   (fn [request]
     (if (authorized? request)
+      (handler request)
+      (deny request))))
+
+(defn wrap-any-manager
+  "Like `wrap`, but also admits group managers."
+  [handler]
+  (fn [{:keys [pool-id authenticated-entity] :as request}]
+    (if (permissions/manager-in-pool? pool-id authenticated-entity)
       (handler request)
       (deny request))))

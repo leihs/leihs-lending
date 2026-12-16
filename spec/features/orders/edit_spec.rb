@@ -148,6 +148,19 @@ feature "Edit order" do
     dialog.find(selector)
   end
 
+  # Tooltips ignore the pointer while it is leaving another one, so a single
+  # hover may go unnoticed.
+  def expect_restriction_tooltip(dialog, date, text)
+    icon = day_cell(dialog, date).find("[data-test-id='calendar-restriction']")
+    tooltip = "[data-slot='tooltip-content']"
+    3.times do
+      dialog.find("[data-test-id='calendar-month']").hover
+      icon.hover
+      break if page.has_css?(tooltip, text: text, wait: 1)
+    end
+    expect(page).to have_css(tooltip, text: text)
+  end
+
   def delete_line(model)
     line_of(model).find("[data-test-id='line-actions-menu']").click
     find("[data-test-id='delete-line']").click
@@ -437,11 +450,8 @@ feature "Edit order" do
     line_of(camera).find("[data-test-id='edit-line']").click
 
     dialog = calendar_dialog
-    day_cell(dialog, next_monday + 2).find("[data-test-id='calendar-restriction']").hover
-    expect(page).to have_css("[data-slot='tooltip-content']", text: "Knabenschiessen")
-
-    day_cell(dialog, next_monday + 5).find("[data-test-id='calendar-restriction']").hover
-    expect(page).to have_css("[data-slot='tooltip-content']", text: "Closed on Saturday")
+    expect_restriction_tooltip(dialog, next_monday + 2, "Knabenschiessen")
+    expect_restriction_tooltip(dialog, next_monday + 5, "Closed on Saturday")
   end
 
   scenario "marks a start date on a closed day as not available" do
@@ -651,6 +661,22 @@ feature "Edit order" do
     expect(page).not_to have_css("[data-test-id='reservation-line']", text: camera.product)
     expect(reservations_of(camera)).to be_empty
     expect(reservations_of(tripod).size).to eq(1)
+  end
+
+  scenario "prints the selected lines" do
+    2.times { create_reservation(camera) }
+    create_reservation(tripod)
+    visit_edit_page
+
+    line_of(camera).find("[data-test-id='select-line']").click
+    find("[data-test-id='selection-actions-menu']").click
+    new_tab = window_opened_by { find("[data-test-id='print-selection']").click }
+    within_window(new_tab) do
+      expect(page).to have_css("h1", text: "Value List")
+      expect(page).to have_css("tbody tr", text: "Kamera", count: 1)
+      expect(page).to have_css("tbody .quantity", text: "2")
+      expect(page).not_to have_content("Stativ")
+    end
   end
 
   scenario "deletes the selected lines" do

@@ -1,0 +1,41 @@
+.value_list .date, .picking_list .date {
+  top: 0.2cm;
+}
+
+.value_list .item_price, .value_list .total .value {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.value_list .quantity, .picking_list .quantity {
+  text-align: center;
+}
+
+.value_list tfoot {
+  display: table-row-group;
+}
+
+.value_list .consecutive_number {
+  white-space: nowrap;
+}
+
+.picking_list th, .picking_list td {
+  vertical-align: top;
+  padding: 0.15cm 0.2cm;
+}
+
+.picking_list .quantity {
+  width: 1.8cm;
+}
+
+.picking_list .inventory_code {
+  width: 3.2cm;
+}
+
+.picking_list .location {
+  width: 5.5cm;
+}
+
+.picking_list .pickup_location {
+  width: 4.2cm;
+}

@@ -15,4 +15,15 @@
  :contract.served-by {:de-CH "Sie wurden bedient von {{name}}" :en-GB "You were served by {{name}}" :es "Le atendió {{name}}" :fr-CH "Vous avez été servi par {{name}}" :gsw-CH "Si sind bedient worde vo {{name}}"}
  :contract.page-title {:de-CH "Leihvertrag Nr. {{id}}" :en-GB "Lending Contract No. {{id}}" :es "Contrato de préstamo n.º {{id}}" :fr-CH "Contrat de prêt N° {{id}}" :gsw-CH "Leivertrag Nr. {{id}}"}
  :contract.title {:de-CH "Leihvertrag Nr. {{id}} vom {{date}}" :en-GB "Lending Contract No. {{id}} from {{date}}" :es "Contrato de préstamo n.º {{id}} del {{date}}" :fr-CH "Contrat de prêt N° {{id}} du {{date}}" :gsw-CH "Leivertrag Nr. {{id}} vom {{date}}"}
- :contract.total-price {:de-CH "Gesamtpreis (Richtwert)" :en-GB "Total price (indicative value)" :es "Precio total (valor indicativo)" :fr-CH "Prix total (valeur indicative)" :gsw-CH "Totalprüs (Richtwärt)"}}
+ :contract.total-price {:de-CH "Gesamtpreis (Richtwert)" :en-GB "Total price (indicative value)" :es "Precio total (valor indicativo)" :fr-CH "Prix total (valeur indicative)" :gsw-CH "Totalprüs (Richtwärt)"}
+ :value-list.title {:de-CH "Werteverzeichnis" :en-GB "Value List" :es "Lista de valores" :fr-CH "Liste de valeur" :gsw-CH "Werteverzeichnis"}
+ :value-list.page-title-for-contract {:de-CH "Werteverzeichnis zu Leihvertrag Nr. {{id}}" :en-GB "Value List for Lending Contract No. {{id}}" :es "Lista de valores del contrato de préstamo n.º {{id}}" :fr-CH "Liste de valeur pour les contrats de prêt n° {{id}}" :gsw-CH "Werteverzeichnis für Leihvertrag mit No. {{id}}"}
+ :value-list.title-for-contract {:de-CH "Werteverzeichnis zu Leihvertrag Nr. {{id}} vom {{date}}" :en-GB "Value List for Lending Contract No. {{id}} from {{date}}" :es "Lista de valores del contrato de préstamo n.º {{id}} del {{date}}" :fr-CH "Liste de valeur pour les contrats de prêt n° {{id}} du {{date}}" :gsw-CH "Werteverzeichnis für Leihvertrag mit No. {{id}} vom {{date}}"}
+ :value-list.number {:de-CH "Nr." :en-GB "No." :es "N.º" :fr-CH "N°" :gsw-CH "No."}
+ :value-list.value {:de-CH "Wert" :en-GB "Value" :es "Valor" :fr-CH "Valeur" :gsw-CH "Wert"}
+ :value-list.total {:de-CH "Total" :en-GB "Total" :es "Total" :fr-CH "Total" :gsw-CH "Total"}
+ :picking-list.title {:de-CH "Rüstliste" :en-GB "Picking List" :es "Lista de preparación" :fr-CH "Liste d'éléments à retirer" :gsw-CH "Rüschtliischtä"}
+ :picking-list.room {:de-CH "Raum" :en-GB "Room" :es "Sala" :fr-CH "Salle" :gsw-CH "Ruum"}
+ :picking-list.shelf {:de-CH "Gestell" :en-GB "Shelf" :es "Estante" :fr-CH "Rayonnage" :gsw-CH "Regal"}
+ :picking-list.location-not-defined {:de-CH "Ort nicht definiert" :en-GB "Location not defined" :es "Ubicación no definida" :fr-CH "Emplacement non défini" :gsw-CH "Ort nöd definiert"}
+ :picking-list.pickup-location {:de-CH "Abholort" :en-GB "Pickup location" :es "Lugar de recogida" :fr-CH "Lieu de retrait" :gsw-CH "Abholort"}}

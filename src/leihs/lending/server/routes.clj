@@ -4,6 +4,8 @@
    [leihs.lending.server.graphql :as graphql]
    [leihs.lending.server.home :as home]
    [leihs.lending.server.html.contracts :as html-contracts]
+   [leihs.lending.server.html.picking-lists :as html-picking-lists]
+   [leihs.lending.server.html.value-lists :as html-value-lists]
    [leihs.lending.server.middlewares.authorize :as authorize]
    [leihs.lending.server.middlewares.path-coercion :as path-coercion]
    [leihs.lending.server.middlewares.pool-id :as pool-id]
@@ -36,8 +38,15 @@
                  :authorize/format :graphql
                  :post {:handler #(graphql/handler :pool %)}}]
     ["/contracts/:contract-id"
-     {:parameters {:path {:contract-id :uuid}}
-      :get {:handler html-contracts/show}}]]])
+     {:parameters {:path {:contract-id :uuid}}}
+     ["" {:get {:handler html-contracts/show}}]
+     ["/value-list" {:middleware [authorize/wrap-any-manager]
+                     :get {:handler html-value-lists/show-for-contract}}]
+     ["/picking-list" {:middleware [authorize/wrap-any-manager]
+                       :get {:handler html-picking-lists/show-for-contract}}]]
+    ["/reservations/value-list"
+     {:middleware [authorize/wrap-any-manager]
+      :post {:handler html-value-lists/show-for-reservations}}]]])
 
 (defn handler []
   (reitit-ring/ring-handler

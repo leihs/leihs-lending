@@ -25,12 +25,13 @@
         state (:state contract)
         days (:maxDuration contract)
         not-available #(.. toast (message (t "common.action-not-available")))
-        contract-link (fn [content]
-                        ($ :a {:href contract-url
+        document-link (fn [href test-id content]
+                        ($ :a {:href href
                                :target "_blank"
                                :rel "noopener"
-                               :data-test-id "show-contract"}
-                           content))]
+                               :data-test-id test-id}
+                           content))
+        contract-link #(document-link contract-url "show-contract" %)]
 
     ($ TableRow {:class-name "border-l-4 border-l-transparent odd:bg-muted/50 odd:hover:bg-muted odd:has-aria-expanded:bg-muted"}
 
@@ -82,7 +83,11 @@
                       (when (= state "OPEN")
                         ($ DropdownMenuItem {:asChild true}
                            (contract-link (t "contracts.actions.contract"))))
-                      ($ DropdownMenuItem {:onSelect not-available}
-                         (t "contracts.actions.value-list"))
-                      ($ DropdownMenuItem {:onSelect not-available}
-                         (t "contracts.actions.picking-list"))))))))))
+                      ($ DropdownMenuItem {:asChild true}
+                         (document-link (str contract-url "/value-list")
+                                        "show-value-list"
+                                        (t "contracts.actions.value-list")))
+                      ($ DropdownMenuItem {:asChild true}
+                         (document-link (str contract-url "/picking-list")
+                                        "show-picking-list"
+                                        (t "contracts.actions.picking-list")))))))))))

@@ -28,7 +28,18 @@ jobs:
         states: [passed]
     run_when: *SPEC_DEPS
     context:
-      include: cider-ci/graphql-specs_job-context.yml
+      include: cider-ci/http-specs_job-context.yml
+      generate_tasks:
+        include_match: spec\/graphql\/.*_spec\.rb
+
+  html-specs:
+    name: Run html specs
+    depends_on: *SPEC_DEPS
+    run_when: *SPEC_DEPS
+    context:
+      include: cider-ci/http-specs_job-context.yml
+      generate_tasks:
+        include_match: spec\/html\/.*_spec\.rb
 
   check-feature-tasks:
     name: Check if feature tasks are up to date
@@ -100,6 +111,10 @@ jobs:
       graphql-specs passed:
         type: job
         job_key: graphql-specs
+        states: [passed]
+      html-specs passed:
+        type: job
+        job_key: html-specs
         states: [passed]
       feature-specs passed:
         type: job

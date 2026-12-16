@@ -120,12 +120,10 @@ feature "Contracts list" do
     link = find("[role='menu'] [data-test-id='show-contract']")
     expect(link[:href]).to end_with("/lending/#{pool.id}/contracts/#{contract.id}")
     expect(link[:target]).to eq("_blank")
-    expect(page).to have_css("[role='menu']", text: "Value list")
-    expect(page).to have_css("[role='menu']", text: "Picking list")
   end
 
-  ["Value list", "Picking list"].each do |item|
-    scenario "#{item.downcase} shows a not available message" do
+  {"Value list" => "Value List for Lending Contract No.", "Picking list" => "Picking List"}.each do |item, title|
+    scenario "opens the #{item.downcase} in a new tab" do
       borrower = FactoryBot.create(:user, firstname: "Gustav", lastname: "Geschlossen")
       create_contract(target_user: borrower, state: "closed")
 
@@ -133,8 +131,11 @@ feature "Contracts list" do
 
       find("tbody tr", text: "Gustav Geschlossen")
         .find("[data-test-id='contract-actions-menu']").click
-      find("[role='menuitem']", text: item).click
-      expect(page).to have_content("Action not available yet")
+      new_tab = window_opened_by { find("[role='menuitem']", text: item).click }
+      within_window(new_tab) do
+        expect(page).to have_css("h1", text: title)
+        expect(page).to have_content("Gustav Geschlossen")
+      end
     end
   end
 

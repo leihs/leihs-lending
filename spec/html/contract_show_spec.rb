@@ -1,5 +1,5 @@
 require "spec_helper"
-require_relative "graphql/graphql_helper"
+require_relative "../graphql/graphql_helper"
 
 describe "contract show page" do
   let(:pool) { create(:inventory_pool) }

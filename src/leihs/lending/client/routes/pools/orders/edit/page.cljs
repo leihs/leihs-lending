@@ -13,6 +13,7 @@
    ["sonner" :refer [toast]]
    [clojure.string :refer [blank?]]
    [leihs.lending.client.components.entities.user-popover :refer [UserPopover]]
+   [leihs.lending.client.lib.post-form :as post-form]
    [leihs.lending.client.lib.urql :as urql]
    [leihs.lending.client.lib.utils :refer [cj jc]]
    [leihs.lending.client.provider.action-error-provider :refer [use-show-error]]
@@ -40,7 +41,6 @@
         delegated-user (:delegatedUser order)
         purpose (:purpose order)
         submitted? (= (:state order) "SUBMITTED")
-        stub! #(.. toast (message (t "common.action-not-available")))
         back! #(navigate (str "/lending/" pool-id "/orders"))
 
         [purpose-open? set-purpose-open!] (uix/use-state false)
@@ -94,6 +94,10 @@
                         (set-selected! #(disj % (line-key swap-model-line)))
                         (.revalidate revalidator)))
         selected-lines (filterv #(contains? selected (line-key %)) lines)
+        print-selection! #(post-form/open-in-new-tab!
+                           (str "/lending/" pool-id "/reservations/value-list")
+                           (for [id (mapcat :reservationIds selected-lines)]
+                             ["ids" id]))
         delete-lines! (fn [to-delete]
                         (-> (edit-data/delete-lines! pool-id to-delete)
                             (p/then (fn [_]
@@ -198,7 +202,8 @@
                                     :data-test-id "selection-actions-menu"}
                             ($ ChevronDown)))
                       ($ DropdownMenuContent {:align "end" :class-name "min-w-48"}
-                         ($ DropdownMenuItem {:onSelect stub!}
+                         ($ DropdownMenuItem {:onSelect print-selection!
+                                              :data-test-id "print-selection"}
                             (t "orders.edit.print-selection"))
                          ($ DeleteMenuItem {:blocked? (= (count selected-lines) (count lines))
                                             :on-select #(delete-lines! selected-lines)

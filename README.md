@@ -27,6 +27,9 @@ DB_NAME=leihs_test bin/dev-run-backend
 # graphql specs
 DB_NAME=leihs_test bin/rspec spec/graphql
 
+# html page specs (no browser)
+DB_NAME=leihs_test bin/rspec spec/html
+
 # feature specs (browser)
 DB_NAME=leihs_test bin/rspec spec/features
 ```
@@ -167,7 +170,7 @@ Request goes through (in order):
 
 1. `session/wrap-authenticate` — loads user from session cookie into `:authenticated-entity`
 2. `authenticate/wrap` — redirects/401s unauthenticated requests under `/lending` (skips root GraphQL)
-3. `authorize/wrap` — checks user has `lending_manager` or `inventory_manager` role in `:pool-id`
+3. `authorize/wrap` — checks user has `lending_manager` or `inventory_manager` role in `:pool-id`; routes also open to group managers (e.g. printable lists) use `authorize/wrap-any-manager` instead
 
 Pool roles:
 

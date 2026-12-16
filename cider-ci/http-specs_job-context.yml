@@ -1,6 +1,3 @@
-generate_tasks:
-  include_match: spec\/graphql\/.*_spec\.rb
-
 task_defaults:
   traits:
     mise: true
