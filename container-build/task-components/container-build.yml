@@ -44,7 +44,7 @@ scripts:
       set -euo pipefail
 
       incus exec ${CONTAINER_NAME} -- /leihs-lending/container-build/bin/prepare
-      incus exec ${CONTAINER_NAME} -- /leihs-lending/container-build/bin/asdf-install
+      incus exec ${CONTAINER_NAME} --env HOME=/root -- /leihs-lending/container-build/bin/mise-install
 
   container-build:
     start_when:
@@ -56,7 +56,9 @@ scripts:
       set -euo pipefail
 
       incus exec ${CONTAINER_NAME} -- git config --global --add safe.directory /leihs-lending
-      incus exec ${CONTAINER_NAME} -- /leihs-lending/bin/build
+      # BASH_ENV: non-interactive bash sources the mise activation (see bin/mise-install)
+      incus exec ${CONTAINER_NAME} --env HOME=/root --env BASH_ENV=/etc/profile.d/mise.sh \
+        -- /leihs-lending/bin/build
 
   container-destroy:
     start_when:
