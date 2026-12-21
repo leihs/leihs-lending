@@ -17,7 +17,7 @@ Review-only rules for AI reviewers (`/pre-review`, hosted Code Review). Coding c
 
 ## Findings
 
-- Tag each: **Important** (bug or rule violation introduced by the diff), **Nit**, **Pre-existing** (not introduced by the diff).
-- Max 5 nits. None for pure formatting.
+- Tag each: **Important** (bug or rule violation introduced by the diff) or **Pre-existing** (not introduced by the diff).
+- No nits.
 - Cite `file:line` for every finding; verify in the code, don't infer from names.
 - Summary starts with the finding count; say explicitly when there is nothing to do.
