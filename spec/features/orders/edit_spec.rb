@@ -130,9 +130,9 @@ feature "Edit order" do
     find("[data-test-id='model-search-item']", text: /\AM\s+#{product}\n/)
   end
 
-  def add_form_dates
-    [find("[data-test-id='new-reservation-start-date']").value,
-      find("[data-test-id='new-reservation-end-date']").value]
+  def expect_add_form_dates(from, to)
+    expect(page).to have_css("[data-test-id='new-reservation-start-date']") { |el| el.value == form_date(from) }
+    expect(page).to have_css("[data-test-id='new-reservation-end-date']") { |el| el.value == form_date(to) }
   end
 
   def form_date(date)
@@ -548,7 +548,7 @@ feature "Edit order" do
 
     visit_edit_page
 
-    expect(add_form_dates).to eq([form_date(next_monday), form_date(next_monday + 4)])
+    expect_add_form_dates(next_monday, next_monday + 4)
   end
 
   scenario "types and pastes dates into the add form" do
@@ -557,7 +557,7 @@ feature "Edit order" do
     visit_edit_page
     start_input = find("[data-test-id='new-reservation-start-date']")
     end_input = find("[data-test-id='new-reservation-end-date']")
-    expect(add_form_dates).to eq([form_date(Date.today), form_date(Date.today + 1)])
+    expect_add_form_dates(Date.today, Date.today + 1)
     expect(page).to have_css("[data-test-id='new-reservation-start-date-relative']", text: "today")
 
     start_input.click
@@ -593,7 +593,7 @@ feature "Edit order" do
     create_reservation(camera)
 
     visit_edit_page
-    expect(add_form_dates).to eq([form_date(next_monday), form_date(next_monday + 4)])
+    expect_add_form_dates(next_monday, next_monday + 4)
 
     line_of(camera).find("[data-test-id='edit-line']").click
     dialog = calendar_dialog
@@ -601,7 +601,7 @@ feature "Edit order" do
     dialog.find("[data-test-id='calendar-save']").click
 
     expect(page).not_to have_css("[data-test-id='calendar-dialog']")
-    expect(add_form_dates).to eq([form_date(next_monday + 1), form_date(next_monday + 3)])
+    expect_add_form_dates(next_monday + 1, next_monday + 3)
   end
 
   scenario "applies the date range of a group to the add form" do
@@ -615,7 +615,7 @@ feature "Edit order" do
     expect(second_range).not_to be_disabled
 
     second_range.click
-    expect(add_form_dates).to eq([form_date(next_monday + 7), form_date(next_monday + 8)])
+    expect_add_form_dates(next_monday + 7, next_monday + 8)
     expect(second_range).to be_disabled
     expect(first_range).not_to be_disabled
 
