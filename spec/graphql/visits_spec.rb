@@ -304,4 +304,25 @@ describe "visits" do
       expect_graphql_result(visit_by_id(SecureRandom.uuid), {visit: nil})
     end
   end
+
+  context "group manager" do
+    let(:group_manager) { create(:user) }
+
+    before { grant_pool_access(group_manager, pool, role: "group_manager") }
+
+    it "is denied the visits list" do
+      create_hand_over
+      result = query(VISITS_GQL, group_manager.id, pool_id: pool.id)
+      expect_graphql_error(result, status: 403)
+      expect(result.dig(:data, :visits)).to be_nil
+    end
+
+    it "is denied a single visit" do
+      create_hand_over
+      id = visits.dig(:data, :visits, :items, 0, :id)
+      result = query(VISIT_GQL, group_manager.id, pool_id: pool.id, variables: {id: id})
+      expect_graphql_error(result, status: 403)
+      expect(result.dig(:data, :visit)).to be_nil
+    end
+  end
 end

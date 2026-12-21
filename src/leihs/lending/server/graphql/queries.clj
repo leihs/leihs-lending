@@ -1,5 +1,6 @@
 (ns leihs.lending.server.graphql.queries
   (:require
+   [leihs.lending.server.middlewares.authorize :refer [wrap-resolver-lending-manager]]
    [leihs.lending.server.resources.app-settings :as app-settings]
    [leihs.lending.server.resources.availability :as availability]
    [leihs.lending.server.resources.categories :as categories]
@@ -38,5 +39,5 @@
    :today app-settings/get-today
    :user users/get-one
    :users users/get-multiple
-   :visit visits/get-one
-   :visits visits/get-multiple})
+   :visit (wrap-resolver-lending-manager visits/get-one)
+   :visits (wrap-resolver-lending-manager visits/get-multiple)})

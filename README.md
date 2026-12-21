@@ -170,12 +170,14 @@ Request goes through (in order):
 
 1. `session/wrap-authenticate` — loads user from session cookie into `:authenticated-entity`
 2. `authenticate/wrap` — redirects/401s unauthenticated requests under `/lending` (skips root GraphQL)
-3. `authorize/wrap` — checks user has `lending_manager` or `inventory_manager` role in `:pool-id`; routes also open to group managers (e.g. printable lists) use `authorize/wrap-any-manager` instead
+3. `authorize/wrap` — checks user has a manager role (`group_manager` or above) in `:pool-id`. GraphQL fields closed to group managers wrap their resolver with `authorize/wrap-resolver-lending-manager` in the registry (403)
 
 Pool roles:
 
+`customer < group_manager < lending_manager < inventory_manager`. The `access_rights` view yields one row per pool with the highest role; `authorize/pool-role` reads it from `:access-rights`, `authorize/lending-manager?` tells pure group managers apart.
+
 ```clojure
-(def AUTHORIZED-ROLES #{"lending_manager" "inventory_manager"})
+(def LENDING-MANAGER-ROLES #{"lending_manager" "inventory_manager"})
 ```
 
 ### Key libraries

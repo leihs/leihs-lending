@@ -1,6 +1,9 @@
 {:scalars
  {:UUID {:parse :uuid-parse :serialize :uuid-serialize}}
 
+ :enums
+ {:PoolRoleEnum {:values [:GROUP_MANAGER :LENDING_MANAGER :INVENTORY_MANAGER]}}
+
  :objects
  {:CurrentUser {:fields {:id {:type (non-null :UUID)}
                          :user {:type (non-null :User)}
@@ -23,7 +26,8 @@
                   :languageLocale {:type String}
                   :img256Url {:type String}}}
   :AvailablePool {:fields {:id {:type (non-null :UUID)}
-                           :name {:type (non-null String)}}}
+                           :name {:type (non-null String)}
+                           :role {:type (non-null :PoolRoleEnum)}}}
   :AvailableSubApp {:fields {:key {:type (non-null String)}
                              :url {:type (non-null String)}}}
   :Language {:fields {:name {:type String}
