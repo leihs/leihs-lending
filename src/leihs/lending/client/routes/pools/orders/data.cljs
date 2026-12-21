@@ -6,10 +6,10 @@
 
 (def list-query
   "query ($states: [OrderStateEnum!], $startDate: Date,
-                $endDate: Date, $term: String, $toBeVerified: Boolean,
+                $endDate: Date, $term: String, $verification: [VerificationEnum!],
                 $page: Int, $perPage: Int) {
      orders(states: $states, startDate: $startDate,
-            endDate: $endDate, term: $term, toBeVerified: $toBeVerified,
+            endDate: $endDate, term: $term, verification: $verification,
             page: $page, perPage: $perPage) {
        items {
           id
@@ -87,8 +87,11 @@
                     (get-param "startDate") (assoc :startDate (get-param "startDate"))
                     (get-param "endDate") (assoc :endDate (get-param "endDate"))
                     (get-param "term") (assoc :term (get-param "term"))
-                    (get-param "toBeVerified") (assoc :toBeVerified
-                                                      (= (get-param "toBeVerified") "true")))
+                    (get-param "toBeVerified")
+                    (assoc :verification
+                           (clj->js (if (= (get-param "toBeVerified") "true")
+                                      ["USER_AND_MODEL"]
+                                      ["NONE_REQUIRED" "USER"]))))
         client (urql/make-pool-client pool-id)]
     (p/let [data (urql/run-query client list-query variables)
             orders (get-in data [:orders :items])

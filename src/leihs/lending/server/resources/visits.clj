@@ -4,6 +4,7 @@
    [honey.sql :refer [format] :rename {format sql-format}]
    [honey.sql.helpers :as sql]
    [leihs.core.time-zone :as tz]
+   [leihs.lending.server.resources.entitlement-groups.verification :as verification]
    [next.jdbc.sql :refer [query] :rename {query jdbc-query}]))
 
 (defn- base-sqlmap [pool-id today]
@@ -54,14 +55,10 @@
     (seq term) (sql/where [:or
                            [:ilike :u.firstname (str "%" term "%")]
                            [:ilike :u.lastname (str "%" term "%")]])
-    (= verification :NONE_REQUIRED)
-    (sql/where [:and [:= :v.with_user_to_verify false]
-                [:= :v.with_user_and_model_to_verify false]])
-    (= verification :USER)
-    (sql/where [:and [:= :v.with_user_to_verify true]
-                [:= :v.with_user_and_model_to_verify false]])
-    (= verification :USER_AND_MODEL)
-    (sql/where [:= :v.with_user_and_model_to_verify true])))
+    (seq verification)
+    (sql/where (verification/levels-cond verification
+                                         :v.with_user_to_verify
+                                         :v.with_user_and_model_to_verify))))
 
 (defn get-multiple
   [{{tx :tx pool-id :pool-id} :request}

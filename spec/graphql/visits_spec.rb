@@ -3,7 +3,7 @@ require_relative "graphql_helper"
 
 VISITS_GQL = <<~GQL
   query Visits($visitType: VisitTypeEnum, $date: Date, $term: String,
-               $verification: VerificationEnum, $page: Int, $perPage: Int) {
+               $verification: [VerificationEnum!], $page: Int, $perPage: Int) {
     visits(visitType: $visitType, date: $date, term: $term,
            verification: $verification, page: $page, perPage: $perPage) {
       items {
@@ -245,7 +245,7 @@ describe "visits" do
 
     it "NONE_REQUIRED returns visits without verification" do
       create_hand_over
-      result = visits(verification: "NONE_REQUIRED")
+      result = visits(verification: ["NONE_REQUIRED"])
       expect(result[:errors]).to be_nil
       expect(result.dig(:data, :visits, :items).size).to eq(1)
       expect(result.dig(:data, :visits, :items, 0, :withUserToVerify)).to be false
@@ -254,7 +254,7 @@ describe "visits" do
     it "USER returns visits where user verification required" do
       create_hand_over
       setup_verification_group
-      result = visits(verification: "USER")
+      result = visits(verification: ["USER"])
       expect(result[:errors]).to be_nil
       expect(result.dig(:data, :visits, :items).size).to eq(1)
       expect(result.dig(:data, :visits, :items, 0, :withUserToVerify)).to be true
@@ -264,10 +264,26 @@ describe "visits" do
     it "USER_AND_MODEL returns visits where user and model verification required" do
       create_hand_over
       setup_verification_group(with_model: true)
-      result = visits(verification: "USER_AND_MODEL")
+      result = visits(verification: ["USER_AND_MODEL"])
       expect(result[:errors]).to be_nil
       expect(result.dig(:data, :visits, :items).size).to eq(1)
       expect(result.dig(:data, :visits, :items, 0, :withUserAndModelToVerify)).to be true
+    end
+
+    it "excludes USER_AND_MODEL from USER" do
+      create_hand_over
+      setup_verification_group(with_model: true)
+      result = visits(verification: ["USER"])
+      expect(result[:errors]).to be_nil
+      expect(result.dig(:data, :visits, :items)).to be_empty
+    end
+
+    it "combines levels" do
+      create_hand_over
+      setup_verification_group(with_model: true)
+      result = visits(verification: ["NONE_REQUIRED", "USER_AND_MODEL"])
+      expect(result[:errors]).to be_nil
+      expect(result.dig(:data, :visits, :items).size).to eq(1)
     end
   end
 

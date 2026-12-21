@@ -5,7 +5,7 @@
 
 (def list-query
   "query ($startDate: Date, $endDate: Date, $visitType: VisitTypeEnum,
-                $term: String, $verification: VerificationEnum,
+                $term: String, $verification: [VerificationEnum!],
                 $page: Int, $perPage: Int) {
      visits(startDate: $startDate, endDate: $endDate, visitType: $visitType,
             term: $term, verification: $verification,
@@ -96,14 +96,15 @@
   (let [get-param (fn [k] (not-empty (.get search-params k)))
         page (js/parseInt (or (get-param "page") "1"))
         per-page (js/parseInt (or (get-param "size") "50"))
-        variables (into {:page page :perPage per-page}
-                        (->> [:term
-                              :startDate
-                              :endDate
-                              :visitType
-                              :verification]
-                             (map #(vector % (get-param (name %))))
-                             (filter second)))
+        variables (cond-> (into {:page page :perPage per-page}
+                                (->> [:term
+                                      :startDate
+                                      :endDate
+                                      :visitType]
+                                     (map #(vector % (get-param (name %))))
+                                     (filter second)))
+                    (get-param "verification")
+                    (assoc :verification (clj->js [(get-param "verification")])))
         client (urql/make-pool-client pool-id)]
     (p/let [data (urql/run-query client list-query variables)
             visits (get-in data [:visits :items])

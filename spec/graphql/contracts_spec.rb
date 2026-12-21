@@ -194,22 +194,55 @@ describe "contracts" do
     })
   end
 
-  it "filters by toBeVerified" do
-    verify_user = create(:user)
-    grant_pool_access(verify_user, pool)
-    to_verify = create_contract(user: verify_user)
-    create_contract
+  context "verification" do
+    let(:group_manager) { create(:user) }
+    let(:group_user) { create(:user) }
+    let(:group) { create(:entitlement_group, inventory_pool: pool, is_verification_required: true) }
+    let!(:none_required) { create_contract }
+    let!(:user_only) { create_contract(user: group_user, reservation: {leihs_model: create(:leihs_model)}) }
+    let!(:user_and_model) { create_contract(user: group_user) }
 
-    eg = create(:entitlement_group, inventory_pool: pool, is_verification_required: true)
-    create(:entitlement_groups_direct_user, user: verify_user, entitlement_group: eg)
-    create(:entitlement, leihs_model: model, entitlement_group: eg)
+    before do
+      grant_pool_access(group_manager, pool, role: "group_manager")
+      create(:entitlement_groups_direct_user, user: group_user, entitlement_group: group)
+      create(:entitlement, leihs_model: model, entitlement_group: group)
+    end
 
-    result = query(<<~GQL, user.id, pool_id: pool.id)
-      { contracts(toBeVerified: true) { items { id toBeVerified } totalCount } }
-    GQL
-    expect_graphql_result(result, {
-      contracts: {items: [{id: to_verify.id.to_s, toBeVerified: true}], totalCount: 1}
-    })
+    def contract_ids(as:, verification: nil)
+      args = verification ? "(verification: [#{verification.join(", ")}])" : ""
+      result = query("{ contracts#{args} { items { id } } }", as.id, pool_id: pool.id)
+      expect(result[:errors]).to be_nil
+      result.dig(:data, :contracts, :items).map { |c| c[:id] }
+    end
+
+    def ids(*contracts) = contracts.map { |c| c.id.to_s }
+
+    it "flags contracts to be verified" do
+      result = query("{ contracts { items { id toBeVerified } } }", user.id, pool_id: pool.id)
+      expect(result.dig(:data, :contracts, :items)).to match_array([
+        {id: none_required.id.to_s, toBeVerified: false},
+        {id: user_only.id.to_s, toBeVerified: false},
+        {id: user_and_model.id.to_s, toBeVerified: true}
+      ])
+    end
+
+    it "filters by levels as lending manager" do
+      expect(contract_ids(as: user)).to match_array(ids(none_required, user_only, user_and_model))
+      expect(contract_ids(as: user, verification: %w[USER_AND_MODEL])).to eq(ids(user_and_model))
+      expect(contract_ids(as: user, verification: %w[NONE_REQUIRED USER]))
+        .to match_array(ids(none_required, user_only))
+    end
+
+    it "returns only contracts of users to verify as group manager" do
+      expect(contract_ids(as: group_manager)).to match_array(ids(user_only, user_and_model))
+      expect(contract_ids(as: group_manager, verification: %w[NONE_REQUIRED])).to be_empty
+    end
+
+    it "still gets any contract of the pool by id as group manager" do
+      result = query("{ contract(id: \"#{none_required.id}\") { id } }",
+        group_manager.id, pool_id: pool.id)
+      expect_graphql_result(result, {contract: {id: none_required.id.to_s}})
+    end
   end
 
   it "returns user on contract" do

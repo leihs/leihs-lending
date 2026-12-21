@@ -7,7 +7,7 @@
  :enums
  {:OrderStateEnum {:values [:SUBMITTED :APPROVED :REJECTED :CANCELED]}
   :VisitTypeEnum {:values [:HAND_OVER :TAKE_BACK]}
-  :VerificationEnum {:values [:IRRELEVANT :NONE_REQUIRED :USER :USER_AND_MODEL]}
+  :VerificationEnum {:values [:NONE_REQUIRED :USER :USER_AND_MODEL]}
   :ContractStateEnum {:values [:OPEN :CLOSED]}
   :AvailabilityDateRestrictionEnum {:values [:NON_WORKDAY :HOLIDAY :VISITS_CAPACITY_REACHED]}}
 
@@ -223,7 +223,7 @@
                   :endDate {:type :Date}
                   :visitType {:type :VisitTypeEnum}
                   :term {:type String}
-                  :verification {:type :VerificationEnum}
+                  :verification {:type (list (non-null :VerificationEnum))}
                   :page {:type Int}
                   :perPage {:type Int}}
            :resolve :visits}
@@ -234,7 +234,7 @@
                   :term {:type String}
                   :page {:type Int}
                   :perPage {:type Int}
-                  :toBeVerified {:type Boolean}}
+                  :verification {:type (list (non-null :VerificationEnum))}}
            :resolve :orders}
   :contract {:type :Contract
              :args {:id {:type (non-null :UUID)}}
@@ -246,7 +246,7 @@
                      :endDate {:type :Date}
                      :page {:type Int}
                      :perPage {:type Int}
-                     :toBeVerified {:type Boolean}}
+                     :verification {:type (list (non-null :VerificationEnum))}}
               :resolve :contracts}}
 
  :mutations
