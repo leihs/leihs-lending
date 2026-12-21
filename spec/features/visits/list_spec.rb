@@ -450,7 +450,7 @@ feature "Visits list" do
     # reset clears the filter
     find("[data-test-id='reset-filters-button']").click
 
-    expect(find("input[name='term']").value).to eq("")
+    expect(page).to have_field("term", with: "")
     expect(page).to have_content("Zoltan Uniquesson")
     expect(page).to have_content("Juergen Ohnegleichen")
   end

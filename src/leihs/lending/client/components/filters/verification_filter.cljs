@@ -16,23 +16,27 @@
 
 (defui VerificationFilter
   "Multi-select of verification `levels`; `selected` are the effective ones
-  (role default when the URL has none). None selected means all."
+  (role default when the URL has none). None selected means all. Ticks show
+  at once and follow `selected` once the page reloads."
   [{:keys [class-name levels selected]}]
   (let [[t] (useTranslation)
         [search-params set-search-params!] (router/useSearchParams)
-        selected-set (set selected)
+        [current set-current!] (uix/use-state selected)
+        _ (uix/use-effect #(set-current! selected) [selected])
+        selected-set (set current)
         toggle! (fn [level checked?]
                   (let [new-levels (filter #(if (= % level) checked? (selected-set %))
                                            levels)]
+                    (set-current! new-levels)
                     (.set search-params verification/PARAM
                           (verification/param-value new-levels))
                     (.set search-params "page" "1")
                     (set-search-params! search-params)))
-        trigger-label (case (count selected)
+        trigger-label (case (count current)
                         0 (t "components.filters.verification.all")
-                        1 (t (label-keys (first selected)))
+                        1 (t (label-keys (first current)))
                         (t "components.filters.verification.count"
-                           #js {:count (count selected)}))]
+                           #js {:count (count current)}))]
 
     ($ DropdownMenu
        ($ DropdownMenuTrigger {:as-child true}
