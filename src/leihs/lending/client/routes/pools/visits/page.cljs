@@ -8,7 +8,9 @@
    [leihs.lending.client.components.filters.reset :refer [Reset]]
    [leihs.lending.client.components.filters.select-filter :refer [SelectFilter]]
    [leihs.lending.client.components.filters.term-filter :refer [TermFilter]]
+   [leihs.lending.client.components.filters.verification-filter :refer [VerificationFilter]]
    [leihs.lending.client.components.pagination :as pagination]
+   [leihs.lending.client.lib.verification :as verification]
    [leihs.lending.client.routes.pools.visits.components.table.skeleton-row :refer [SkeletonRow]]
    [leihs.lending.client.routes.pools.visits.components.table.visit-row :refer [VisitRow]]
    [leihs.lending.client.routes.pools.visits.data :as data]
@@ -16,7 +18,7 @@
 
 (defui page []
   (let [[t] (useTranslation)
-        {:keys [visits page per-page total-count]} (router/useLoaderData)
+        {:keys [visits page per-page total-count] selected-levels :verification} (router/useLoaderData)
         pagination {:page-size per-page :page page :total-rows total-count}
         total-pages (js/Math.ceil (/ total-count per-page))
         skeleton-size (if (= page total-pages)
@@ -43,12 +45,9 @@
                               :items [{:value nil :test-id "all" :content (t "visits.filters.all-visits")}
                                       {:value "HAND_OVER" :test-id "HAND_OVER"  :content (t "visits.type.hand-over")}
                                       {:value "TAKE_BACK" :test-id "TAKE_BACK" :content (t "visits.type.take-back")}]})
-             ($ SelectFilter {:class-name "w-[200px]"
-                              :param "verification"
-                              :items [{:value nil :test-id "all" :content (t "visits.filters.verification-all")}
-                                      {:value "NONE_REQUIRED" :test-id "NONE_REQUIRED"  :content (t "visits.verification.none")}
-                                      {:value "USER" :test-id "USER" :content (t "visits.verification.user")}
-                                      {:value "USER_AND_MODEL" :test-id "USER_AND_MODEL" :content (t "visits.verification.user-and-model")}]})
+             ($ VerificationFilter {:class-name "w-[200px]"
+                                    :levels verification/LEVELS
+                                    :selected selected-levels})
              ($ Reset {:on-reset handle-reset})))
 
        ($ CardContent

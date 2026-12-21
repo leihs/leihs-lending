@@ -15,6 +15,7 @@
    [leihs.lending.client.components.entities.items-popover :refer [ItemsPopover]]
    [leihs.lending.client.components.entities.user-popover :refer [UserPopover]]
    [leihs.lending.client.lib.date-utils :refer [date-time-from-iso format-date duration-days]]
+   [leihs.lending.client.lib.roles :refer [use-group-manager?]]
    [leihs.lending.client.lib.urql :as urql]
    [leihs.lending.client.lib.utils :refer [jc]]
    [leihs.lending.client.provider.action-error-provider :refer [use-show-error]]
@@ -37,6 +38,7 @@
         days (duration-days (:startDate order) (:endDate order))
         quantity (count (:reservations order))
         to-be-verified (:toBeVerified order)
+        group-manager? (use-group-manager?)
         on-action-trigger #(.. toast (message (t "common.action-not-available")))
 
         [purpose-pop-open? set-purpose-pop-open!] (uix/use-state false)
@@ -161,6 +163,13 @@
                                     :use-items use-items
                                     :failed? true
                                     :edit-url edit-url}))
+
+               (and (= state "APPROVED") group-manager?)
+               ($ Button {:class-name "w-full"
+                          :variant "outline"
+                          :disabled true
+                          :data-test-id "edit-approved-order"}
+                  (t "orders.actions.edit"))
 
                (= state "APPROVED")
                ($ Button {:class-name "w-full"

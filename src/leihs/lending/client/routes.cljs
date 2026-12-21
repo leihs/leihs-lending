@@ -49,9 +49,10 @@
             [{:errorElement ($ error-page)
               :children
               [{:index true
-                :loader #(router/redirect "daily")}
+                :loader loader/pool-index}
 
                {:path "daily"
+                :loader loader/daily-page
                 :element ($ daily-page)}
 
                {:path "orders"

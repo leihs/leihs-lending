@@ -8,7 +8,10 @@
    [leihs.lending.client.components.filters.reset :refer [Reset]]
    [leihs.lending.client.components.filters.select-filter :refer [SelectFilter]]
    [leihs.lending.client.components.filters.term-filter :refer [TermFilter]]
+   [leihs.lending.client.components.filters.verification-filter :refer [VerificationFilter]]
    [leihs.lending.client.components.pagination :as pagination]
+   [leihs.lending.client.lib.roles :refer [use-group-manager?]]
+   [leihs.lending.client.lib.verification :as verification]
    [leihs.lending.client.routes.pools.contracts.components.table.contract-row :refer [ContractRow]]
    [leihs.lending.client.routes.pools.contracts.components.table.skeleton-row :refer [SkeletonRow]]
    [leihs.lending.client.routes.pools.contracts.data :as data]
@@ -16,7 +19,8 @@
 
 (defui page []
   (let [[t] (useTranslation)
-        {:keys [contracts page per-page total-count]} (router/useLoaderData)
+        {:keys [contracts page per-page total-count] selected-levels :verification} (router/useLoaderData)
+        group-manager? (use-group-manager?)
         pagination {:page-size per-page :page page :total-rows total-count}
         total-pages (js/Math.ceil (/ total-count per-page))
         skeleton-size (if (= page total-pages)
@@ -40,11 +44,9 @@
                               :items [{:value nil :test-id "all" :content (t "contracts.filters.all-states")}
                                       {:value "OPEN" :test-id "OPEN" :content (t "contracts.state.open")}
                                       {:value "CLOSED" :test-id "CLOSED" :content (t "contracts.state.closed")}]})
-             ($ SelectFilter {:class-name "w-[200px]"
-                              :param "toBeVerified"
-                              :items [{:value nil :test-id "all" :content (t "contracts.filters.verification-all")}
-                                      {:value "true" :test-id "true" :content (t "contracts.filters.to-be-verified")}
-                                      {:value "false" :test-id "false" :content (t "contracts.filters.not-to-be-verified")}]})
+             ($ VerificationFilter {:class-name "w-[200px]"
+                                    :levels (verification/levels-for group-manager?)
+                                    :selected selected-levels})
              ($ Reset {:on-reset handle-reset})))
 
        ($ CardContent

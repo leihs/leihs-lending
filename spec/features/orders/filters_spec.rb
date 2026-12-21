@@ -106,18 +106,19 @@ feature "Orders filters" do
     )
 
     click_on "Orders"
-    expect(page).to have_content("Anna Noverify")
-    expect(page).to have_content("Bruno Toverify")
-
-    find("[name='toBeVerified']").click
-    find("[data-test-id='true']").click
-    expect(page).not_to have_content("Anna Noverify")
-    expect(page).to have_content("Bruno Toverify")
-
-    find("[name='toBeVerified']").click
-    find("[data-test-id='false']").click
+    # lending manager default: no verification required
     expect(page).to have_content("Anna Noverify")
     expect(page).not_to have_content("Bruno Toverify")
+
+    find("[name='verification']").click
+    find("[data-test-id='USER_AND_MODEL']").click
+    expect(page).to have_content("Anna Noverify")
+    expect(page).to have_content("Bruno Toverify")
+
+    find("[data-test-id='NONE_REQUIRED']").click
+    find("[data-test-id='USER']").click
+    expect(page).not_to have_content("Anna Noverify")
+    expect(page).to have_content("Bruno Toverify")
   end
 
   scenario "filters orders by date range" do

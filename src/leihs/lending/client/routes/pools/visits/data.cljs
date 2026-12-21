@@ -1,6 +1,7 @@
 (ns leihs.lending.client.routes.pools.visits.data
   (:require
    [leihs.lending.client.lib.urql :as urql]
+   [leihs.lending.client.lib.verification :as verification]
    [promesa.core :as p]))
 
 (def list-query
@@ -94,6 +95,7 @@
    pager."
   [pool-id search-params]
   (let [get-param (fn [k] (not-empty (.get search-params k)))
+        levels (verification/selected-levels search-params [])
         page (js/parseInt (or (get-param "page") "1"))
         per-page (js/parseInt (or (get-param "size") "50"))
         variables (cond-> (into {:page page :perPage per-page}
@@ -103,8 +105,7 @@
                                       :visitType]
                                      (map #(vector % (get-param (name %))))
                                      (filter second)))
-                    (get-param "verification")
-                    (assoc :verification (clj->js [(get-param "verification")])))
+                    (seq levels) (assoc :verification (clj->js levels)))
         client (urql/make-pool-client pool-id)]
     (p/let [data (urql/run-query client list-query variables)
             visits (get-in data [:visits :items])
@@ -112,4 +113,5 @@
       {:visits visits
        :page page
        :per-page per-page
+       :verification levels
        :total-count total-count})))

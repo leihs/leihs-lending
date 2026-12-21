@@ -11,6 +11,7 @@
         availablePools {
           id
           name
+          role
         }
         availableSubApps {
           key
@@ -40,9 +41,22 @@
       }
     }")
 
+(defonce ^:private data* (atom nil))
+
 (defn loader
+  "Loads the root data. Keeps the promise for child loaders (see `pool-role`)."
   []
-  (p/let [data (run-query default-client query nil)]
-    (when-let [locale (get-in data [:currentUser :languageToUse :locale])]
-      (.changeLanguage i18n locale))
-    data))
+  (let [result (p/let [data (run-query default-client query nil)]
+                 (when-let [locale (get-in data [:currentUser :languageToUse :locale])]
+                   (.changeLanguage i18n locale))
+                 data)]
+    (reset! data* result)
+    result))
+
+(defn pool-role
+  "Resolves to the caller's role in the pool. Child loaders run alongside the
+  root loader, so they reuse its latest promise instead of its loader data."
+  [pool-id]
+  (p/let [data (or @data* (loader))]
+    (->> data :currentUser :availablePools
+         (some #(when (= pool-id (:id %)) (:role %))))))

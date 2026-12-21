@@ -1,7 +1,11 @@
 (ns leihs.lending.client.loader
   (:require
+   ["react-router" :as router]
+   [leihs.lending.client.lib.roles :refer [group-manager?]]
    [leihs.lending.client.lib.utils :refer [jc]]
-   [leihs.lending.client.routes.data :rename {loader root-data-loader}]
+   [leihs.lending.client.lib.verification :as verification]
+   [leihs.lending.client.routes.data :refer [pool-role] :rename {loader root-data-loader}]
+   [promesa.core :as p]
    [leihs.lending.client.routes.debug.data :as debug-data]
    [leihs.lending.client.routes.pools.contracts.data :rename {list-loader contracts-list-loader}]
    [leihs.lending.client.routes.pools.orders.data :rename {list-loader orders-list-loader}]
@@ -29,26 +33,54 @@
   []
   (root-data-loader))
 
+(defn- orders-url [pool-id]
+  (str "/lending/" pool-id "/orders"))
+
+(defn pool-index
+  "Daily view, orders for group managers."
+  [route-data]
+  (let [{:keys [pool-id]} (jc ^js (.-params route-data))]
+    (p/let [role (pool-role pool-id)]
+      (router/redirect (if (group-manager? role)
+                         (orders-url pool-id)
+                         (str "/lending/" pool-id "/daily"))))))
+
+(defn daily-page
+  "Group managers have no daily view: redirects to orders."
+  [route-data]
+  (let [{:keys [pool-id]} (jc ^js (.-params route-data))]
+    (p/let [role (pool-role pool-id)]
+      (when (group-manager? role)
+        (router/redirect (orders-url pool-id))))))
+
 (defn visits-page
+  "Group managers have no visits: redirects to orders."
   [route-data]
   (let [{:keys [pool-id]} (jc ^js (.-params route-data))
         url (js/URL. (.. route-data -request -url))
         search-params (.-searchParams url)]
-    (visits-list-loader pool-id search-params)))
+    (p/let [role (pool-role pool-id)]
+      (if (group-manager? role)
+        (router/redirect (orders-url pool-id))
+        (visits-list-loader pool-id search-params)))))
 
 (defn orders-page
   [route-data]
   (let [{:keys [pool-id]} (jc ^js (.-params route-data))
         url (js/URL. (.. route-data -request -url))
         search-params (.-searchParams url)]
-    (orders-list-loader pool-id search-params)))
+    (p/let [role (pool-role pool-id)]
+      (orders-list-loader pool-id search-params
+                          (verification/default-levels (group-manager? role))))))
 
 (defn contracts-page
   [route-data]
   (let [{:keys [pool-id]} (jc ^js (.-params route-data))
         url (js/URL. (.. route-data -request -url))
         search-params (.-searchParams url)]
-    (contracts-list-loader pool-id search-params)))
+    (p/let [role (pool-role pool-id)]
+      (contracts-list-loader pool-id search-params
+                             (verification/default-levels (group-manager? role))))))
 
 (defn order-edit-page
   [route-data]

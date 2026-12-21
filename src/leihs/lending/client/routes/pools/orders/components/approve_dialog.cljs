@@ -15,6 +15,7 @@
    [clojure.string :refer [trim]]
    [leihs.lending.client.components.entities.items-list :refer [ItemsList]]
    [leihs.lending.client.lib.date-utils :refer [date-from-iso]]
+   [leihs.lending.client.lib.roles :refer [use-group-manager?]]
    [leihs.lending.client.lib.urql :as urql]
    [leihs.lending.client.lib.utils :refer [jc]]
    [leihs.lending.client.provider.action-error-provider :refer [use-show-error]]
@@ -35,6 +36,7 @@
         [approving? set-approving!] (uix/use-state false)
         [refused? set-refused!] (uix/use-state false)
         force? (boolean (or failed? refused?))
+        may-force? (not (use-group-manager?))
         expired? (and force?
                       (some-> (:endDate order) date-from-iso
                               (date-fns/isBefore (date-fns/startOfToday))))
@@ -95,7 +97,7 @@
                   :else
                   ($ ItemsList {:items items})))
 
-             (when-not expired?
+             (when-not (or expired? (and force? (not may-force?)))
                ($ :div {:class-name "grid gap-2"}
                   ($ Label {:html-for "approve-comment"}
                      (t "orders.approve-failed-dialog.comment"))
@@ -115,7 +117,7 @@
                   ($ router/Link {:to edit-url
                                   :data-test-id "approve-order-edit"}
                      (t "orders.approve-failed-dialog.edit-order"))))
-             (when-not expired?
+             (when-not (or expired? (and force? (not may-force?)))
                ($ Button {:type "button"
                           :variant "success"
                           :disabled approving?

@@ -233,6 +233,26 @@
   environment_variables:
     FEATURE_NAME: "Page errors error types 08"
     FEATURE: './spec/features/errors/page_errors_spec.rb[1:8:8]'
+'./spec/features/group_manager/access_spec.rb[1:1]':
+  name: "Group manager 01"
+  environment_variables:
+    FEATURE_NAME: "Group manager 01"
+    FEATURE: './spec/features/group_manager/access_spec.rb[1:1]'
+'./spec/features/group_manager/access_spec.rb[1:2]':
+  name: "Group manager 02"
+  environment_variables:
+    FEATURE_NAME: "Group manager 02"
+    FEATURE: './spec/features/group_manager/access_spec.rb[1:2]'
+'./spec/features/group_manager/access_spec.rb[1:3]':
+  name: "Group manager 03"
+  environment_variables:
+    FEATURE_NAME: "Group manager 03"
+    FEATURE: './spec/features/group_manager/access_spec.rb[1:3]'
+'./spec/features/group_manager/access_spec.rb[1:4]':
+  name: "Group manager 04"
+  environment_variables:
+    FEATURE_NAME: "Group manager 04"
+    FEATURE: './spec/features/group_manager/access_spec.rb[1:4]'
 './spec/features/i18n/language_switcher_spec.rb[1:1]':
   name: "Language 01"
   environment_variables:

@@ -31,6 +31,13 @@
       },
       "term": {
         "placeholder": "Filter by term"
+      },
+      "verification": {
+        "all": "Verification (all)",
+        "count": "Verification ({{count}})",
+        "none": "No verification required",
+        "user": "User to verify (no model)",
+        "user-and-model": "To be verified"
       }
     }
   },
@@ -94,9 +101,6 @@
       "start-date": "From",
       "end-date": "To",
       "all-states": "All",
-      "verification-all": "Verification (all)",
-      "to-be-verified": "Verification required",
-      "not-to-be-verified": "No verification required",
       "reset": "Reset filters"
     },
     "state": {
@@ -225,10 +229,7 @@
     "filters": {
       "start-date": "From",
       "end-date": "To",
-      "all-states": "All",
-      "verification-all": "Verification (all)",
-      "to-be-verified": "Verification required",
-      "not-to-be-verified": "No verification required"
+      "all-states": "All"
     },
     "state": {
       "open": "Signed",
@@ -259,17 +260,11 @@
       "start-date": "From",
       "end-date": "To",
       "all-visits": "All visits",
-      "verification-all": "Verification (all)",
       "reset": "Reset filters"
     },
     "type": {
       "hand-over": "Hand over",
       "take-back": "Take back"
-    },
-    "verification": {
-      "none": "No verification required",
-      "user": "User",
-      "user-and-model": "User and model"
     },
     "table": {
       "name": "Name",
