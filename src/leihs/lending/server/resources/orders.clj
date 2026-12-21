@@ -304,7 +304,9 @@
   (get-by-id tx pool-id id))
 
 (defn approve!
-  [{{tx :tx pool-id :pool-id} :request} {:keys [id force comment]} _]
+  [{{tx :tx pool-id :pool-id user :authenticated-entity} :request} {:keys [id force comment]} _]
+  (when (and force (not (lending-manager? pool-id user)))
+    (throw (ex-info "Only lending managers may force approval" {:status 403})))
   (assert-submitted! tx pool-id id)
   (when (all-reservations-expired? tx id)
     (throw (ex-info "All reservations have already ended" {:status 422})))
