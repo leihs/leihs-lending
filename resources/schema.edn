@@ -9,7 +9,8 @@
   :VisitTypeEnum {:values [:HAND_OVER :TAKE_BACK]}
   :VerificationEnum {:values [:IRRELEVANT :NONE_REQUIRED :USER :USER_AND_MODEL]}
   :ContractStateEnum {:values [:OPEN :CLOSED]}
-  :AvailabilityDateRestrictionEnum {:values [:NON_WORKDAY :HOLIDAY :VISITS_CAPACITY_REACHED]}}
+  :AvailabilityDateRestrictionEnum {:values [:NON_WORKDAY :HOLIDAY :VISITS_CAPACITY_REACHED]}
+  :ReservationStatusEnum {:values [:DRAFT :UNSUBMITTED :SUBMITTED :REJECTED :CANCELED :APPROVED :SIGNED :CLOSED]}}
 
  :objects
  {:CurrentUser {:fields {:id {:type (non-null :UUID)}
@@ -96,6 +97,8 @@
                                                     :resolve :reservations}}}
   :EntitlementGroup {:fields {:id {:type (non-null :UUID)}
                               :name {:type (non-null String)}}}
+  :Item {:fields {:id {:type (non-null :UUID)}
+                  :inventoryCode {:type (non-null String)}}}
   :Option {:fields {:id {:type (non-null :UUID)}
                     :name {:type String}
                     :manufacturer {:type String}
@@ -109,6 +112,9 @@
                          :startDate {:type :Date}
                          :endDate {:type :Date}
                          :quantity {:type Int}
+                         :status {:type (non-null :ReservationStatusEnum) :resolve :reservation-status}
+                         :returnedDate {:type :Date}
+                         :item {:type :Item :resolve :item}
                          :model {:type :Model :resolve :model}
                          :option {:type :Option :resolve :option}
                          :user {:type (non-null :User) :resolve :user}}}

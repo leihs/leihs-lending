@@ -394,5 +394,22 @@
       "HOLIDAY": "Feiertag",
       "VISITS_CAPACITY_REACHED": "Keine Termine mehr frei"
     }
+  },
+  "timeline": {
+    "breadcrumb": "Timeline",
+    "title": "Timeline von Modell {{- name}}",
+    "today": "Heute",
+    "date": "Datum",
+    "total": "Total",
+    "available": "Total verfügbar",
+    "general-group": "Allgemein",
+    "status": {
+      "late": "Verspätet",
+      "signed": "Ausgehändigt",
+      "approved": "Genehmigt",
+      "submitted": "Offen",
+      "released": "Verspätet, nicht mehr gezählt"
+    },
+    "quota": "Kontingent"
   }
 }

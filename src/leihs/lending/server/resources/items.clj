@@ -8,6 +8,16 @@
   (-> (sql/select :items.*)
       (sql/from :items)))
 
+(defn get-one
+  "By the parent's `item-id` (nil when no item is assigned)."
+  [{{tx :tx} :request} _ {:keys [item-id]}]
+  (when item-id
+    (-> base-sqlmap
+        (sql/where [:= :items.id item-id])
+        sql-format
+        (->> (jdbc-query tx))
+        first)))
+
 (defn where-lendable
   "Items the pool is responsible for, not retired and not inside a package --
   what legacy's add/swap model search offers."

@@ -11,6 +11,7 @@
    [leihs.lending.client.routes.pools.layout :rename {layout pools-layout}]
    [leihs.lending.client.routes.pools.contracts.page :rename {page contracts-page}]
    [leihs.lending.client.routes.pools.daily.page :rename {page daily-page}]
+   [leihs.lending.client.routes.pools.models.timeline.page :rename {page model-timeline-page}]
    [leihs.lending.client.routes.pools.orders.page :rename {page orders-page}]
    [leihs.lending.client.routes.pools.orders.edit.page :rename {page order-edit-page}]
    [leihs.lending.client.routes.pools.visits.page :rename {page visits-page}]
@@ -70,7 +71,11 @@
 
                {:path "contracts"
                 :loader loader/contracts-page
-                :element ($ contracts-page)}]}]}]}
+                :element ($ contracts-page)}
+
+               {:path "models/:model-id/timeline"
+                :loader loader/model-timeline-page
+                :element ($ model-timeline-page)}]}]}]}
 
          {:path "*"
           :loader loader/not-found}]}]}

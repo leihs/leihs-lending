@@ -248,6 +248,16 @@
   environment_variables:
     FEATURE_NAME: "Language 03"
     FEATURE: './spec/features/i18n/language_switcher_spec.rb[1:3]'
+'./spec/features/models/timeline_spec.rb[1:1]':
+  name: "Model timeline 01"
+  environment_variables:
+    FEATURE_NAME: "Model timeline 01"
+    FEATURE: './spec/features/models/timeline_spec.rb[1:1]'
+'./spec/features/models/timeline_spec.rb[1:2]':
+  name: "Model timeline 02"
+  environment_variables:
+    FEATURE_NAME: "Model timeline 02"
+    FEATURE: './spec/features/models/timeline_spec.rb[1:2]'
 './spec/features/orders/approve_spec.rb[1:1]':
   name: "Approve order 01"
   environment_variables:

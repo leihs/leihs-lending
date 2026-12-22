@@ -4,6 +4,7 @@
    [leihs.lending.client.routes.data :rename {loader root-data-loader}]
    [leihs.lending.client.routes.debug.data :as debug-data]
    [leihs.lending.client.routes.pools.contracts.data :rename {list-loader contracts-list-loader}]
+   [leihs.lending.client.routes.pools.models.timeline.data :rename {loader model-timeline-loader}]
    [leihs.lending.client.routes.pools.orders.data :rename {list-loader orders-list-loader}]
    [leihs.lending.client.routes.pools.orders.edit.data :rename {loader order-edit-loader}]
    [leihs.lending.client.routes.pools.visits.data :rename {list-loader visits-list-loader}]))
@@ -54,3 +55,8 @@
   [route-data]
   (let [{:keys [pool-id order-id]} (jc ^js (.-params route-data))]
     (order-edit-loader pool-id order-id)))
+
+(defn model-timeline-page
+  [route-data]
+  (let [{:keys [pool-id model-id]} (jc ^js (.-params route-data))]
+    (model-timeline-loader pool-id model-id)))

@@ -394,5 +394,22 @@
       "HOLIDAY": "Holiday",
       "VISITS_CAPACITY_REACHED": "No visit slots left"
     }
+  },
+  "timeline": {
+    "breadcrumb": "Timeline",
+    "title": "Timeline of model {{- name}}",
+    "today": "Today",
+    "date": "Date",
+    "total": "Total",
+    "available": "Total available",
+    "general-group": "General",
+    "status": {
+      "late": "Overdue",
+      "signed": "Handed over",
+      "approved": "Approved",
+      "submitted": "Submitted",
+      "released": "Overdue, no longer counted"
+    },
+    "quota": "Quota"
   }
 }

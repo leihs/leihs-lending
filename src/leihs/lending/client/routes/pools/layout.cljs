@@ -7,7 +7,7 @@
    ["react-i18next" :refer [useTranslation]]
    ["react-router" :refer [Link Outlet useLocation useParams
                            useRouteLoaderData generatePath]]
-   [clojure.string :refer [split]]
+   [clojure.string :refer [ends-with? split]]
    [leihs.core.core :refer [detect]]
    [uix.core :as uix :refer [$ defui]]))
 
@@ -22,7 +22,8 @@
         pool-name (:name current-pool)
         base (str "/lending/" pool-id "/")
         ;; /lending/<pool-id>/<route-name>[/...]
-        route-name (-> (.-pathname location) (split #"/") (nth 3 nil))]
+        pathname (.-pathname location)
+        route-name (-> pathname (split #"/") (nth 3 nil))]
     ($ :section {:class-name "mb-8"}
        ($ Breadcrumb {:className "my-8"}
           ($ BreadcrumbList
@@ -45,7 +46,9 @@
              ($ BreadcrumbSeparator)
 
              ($ BreadcrumbItem
-                ($ BreadcrumbPage (t (str "pools.tabs." route-name))))))
+                ($ BreadcrumbPage (if (ends-with? pathname "/timeline")
+                                    (t "timeline.breadcrumb")
+                                    (t (str "pools.tabs." route-name)))))))
 
        ($ Tabs {:value route-name}
           ($ :div {:className "flex w-full mb-2"}

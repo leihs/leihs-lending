@@ -1,5 +1,6 @@
 (ns leihs.lending.server.resources.reservations
   (:require
+   [clojure.string :as str]
    [honey.sql :refer [format] :rename {format sql-format}]
    [honey.sql.helpers :as sql]
    [leihs.core.availability.changes :as ch]
@@ -33,6 +34,11 @@
           (sql/where [:in :reservations.id reservation-ids]))
         sql-format
         (->> (jdbc-query tx)))))
+
+(defn get-status
+  "The parent reservation's status as enum value."
+  [_ _ {:keys [status]}]
+  (str/upper-case status))
 
 (defn- details-sqlmap
   "Lines of the printable documents: one row per reservation, with item/model

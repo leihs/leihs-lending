@@ -5,6 +5,7 @@
    [leihs.lending.server.resources.categories :as categories]
    [leihs.lending.server.resources.contracts :as contracts]
    [leihs.lending.server.resources.entitlement-groups :as entitlement-groups]
+   [leihs.lending.server.resources.items :as items]
    [leihs.lending.server.resources.models :as models]
    [leihs.lending.server.resources.options :as options]
    [leihs.lending.server.resources.orders :as orders]
@@ -22,6 +23,7 @@
    :contracts contracts/get-multiple
    :current-user users/get-current
    :entitlement-group entitlement-groups/get-one
+   :item items/get-one
    :model models/get-one
    :model-image-url models/get-image-url
    :model-thumbnail-url models/get-thumbnail-url
@@ -34,6 +36,7 @@
    :period-availability availability/get-period
    :reminders reminders/get-multiple
    :reservation-lines reservations/get-lines
+   :reservation-status reservations/get-status
    :reservations reservations/get-multiple
    :today app-settings/get-today
    :user users/get-one
