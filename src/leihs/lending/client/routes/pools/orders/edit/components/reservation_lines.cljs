@@ -10,12 +10,12 @@
    ["@@/tooltip" :refer [Tooltip TooltipContent TooltipTrigger]]
    ["lucide-react" :refer [CalendarArrowUp ChevronDown Info]]
    ["react-i18next" :refer [useTranslation]]
-   ["sonner" :refer [toast]]
+   ["react-router" :as router]
    [leihs.lending.client.components.entities.model-badge :refer [ModelBadge]]
    [leihs.lending.client.components.entities.inventory-image :refer [InventoryImage]]
    [leihs.lending.client.lib.date-utils :refer [date-from-iso duration-days
                                                 format-weekday-date]]
-   [leihs.lending.client.lib.utils :refer [cj]]
+   [leihs.lending.client.lib.utils :refer [cj jc]]
    [leihs.lending.client.routes.pools.orders.edit.components.availability-info
     :refer [AvailabilityDetails AvailableQuantity]]
    [uix.core :refer [$ defui use-id]]))
@@ -102,8 +102,8 @@
   [{:keys [line selected? previous-quantity toggle! on-edit on-swap-model on-delete delete-blocked?
            use-model-image]}]
   (let [[t] (useTranslation)
-        {:keys [model quantity availableQuantity totalAvailableQuantity]} line
-        stub! #(.. toast (message (t "common.action-not-available")))]
+        {:keys [pool-id]} (jc (router/useParams))
+        {:keys [model quantity availableQuantity totalAvailableQuantity]} line]
     ($ TableRow {:class-name "bg-muted/60 hover:bg-muted border-muted-foreground/20 [&>td]:py-1"
                  :data-test-id "reservation-line"}
        ($ TableCell {:class-name "w-10"}
@@ -148,8 +148,12 @@
                               :data-test-id "line-actions-menu"}
                       ($ ChevronDown)))
                 ($ DropdownMenuContent {:align "end" :class-name "min-w-48"}
-                   ($ DropdownMenuItem {:onSelect stub!}
-                      (t "orders.edit.line-timeline"))
+                   ($ DropdownMenuItem {:asChild true}
+                      ($ :a {:href (str "/lending/" pool-id "/models/" (:id model) "/timeline"
+                                        "?highlight=" (.join (cj (:reservationIds line)) ","))
+                             :target "_blank"
+                             :data-test-id "line-timeline"}
+                         (t "orders.edit.line-timeline")))
                    ($ DropdownMenuItem {:onSelect on-swap-model
                                         :data-test-id "swap-line-model"}
                       (t "orders.edit.line-swap-model"))

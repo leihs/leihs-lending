@@ -4,6 +4,7 @@
       "today": "today",
       "yesterday": "yesterday",
       "formatDate": "{{- val, datetime(day: 2-digit; month: 2-digit; year: numeric)}}",
+      "formatDateShort": "{{- val, datetime(day: 2-digit; month: 2-digit)}}",
       "formatDateTime": "{{- val, datetime(day: 2-digit; month: 2-digit; year: numeric; hour: 2-digit; minute: 2-digit)}}",
       "formatWeekday": "{{- val, datetime(weekday: long)}}"
     },
@@ -419,5 +420,34 @@
       "HOLIDAY": "Holiday",
       "VISITS_CAPACITY_REACHED": "No visit slots left"
     }
+  },
+  "timeline": {
+    "breadcrumb": "Timeline",
+    "title": "Timeline of model {{- name}}",
+    "today": "Today",
+    "date": "Date",
+    "total": "Total",
+    "borrowable": "Total borrowable: {{quantity}}",
+    "available": "Total available",
+    "later_one": "{{count}} reservation after {{- date, datetime(day: 2-digit; month: 2-digit; year: numeric)}}",
+    "later_other": "{{count}} reservations after {{- date, datetime(day: 2-digit; month: 2-digit; year: numeric)}}",
+    "layout": {
+      "list": "List",
+      "compact": "Compact"
+    },
+    "overview": "Overview",
+    "overview-hint": "Drag or click to move the view",
+    "max": "max.",
+    "jump-to-start": "Go to start date",
+    "general-group": "General",
+    "status": {
+      "late": "Overdue",
+      "signed": "Handed over",
+      "approved": "Approved",
+      "submitted": "Submitted",
+      "released": "Overdue, no longer counted"
+    },
+    "quota": "Quota",
+    "foreign": "Not a member of {{- group}}: uses its free quota"
   }
 }

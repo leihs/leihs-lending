@@ -112,6 +112,29 @@ describe "Model.availabilityChanges" do
     ])
   end
 
+  it "exposes status, returned date and assigned item of the reservations" do
+    item = create_items(2).first
+    submitted = add_reservation
+    signed = add_signed_reservation(item: item,
+      start_date: (today - 3).to_s,
+      end_date: (today + 3).to_s)
+
+    result = query(<<~GQL, user.id, pool_id: pool.id)
+      { model(id: "#{model.id}") {
+          availabilityChanges { groups { reservations { id status returnedDate item { id inventoryCode } } } } } }
+    GQL
+    expect(result[:errors]).to be_nil
+    reservations = result.dig(:data, :model, :availabilityChanges)
+      .flat_map { |c| c[:groups].flat_map { |g| g[:reservations] } }
+      .uniq
+
+    expect(reservations).to match_array([
+      {id: submitted.id.to_s, status: "SUBMITTED", returnedDate: nil, item: nil},
+      {id: signed.id.to_s, status: "SIGNED", returnedDate: nil,
+       item: {id: item.id.to_s, inventoryCode: item.inventory_code}}
+    ])
+  end
+
   it "ignores reservations with an unborrowable item assigned" do
     create_items(1)
     unborrowable = create(:item, leihs_model: model, inventory_pool: pool, is_borrowable: false)

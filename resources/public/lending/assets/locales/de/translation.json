@@ -4,6 +4,7 @@
       "today": "heute",
       "yesterday": "gestern",
       "formatDate": "{{- val, datetime(day: 2-digit; month: 2-digit; year: numeric)}}",
+      "formatDateShort": "{{- val, datetime(day: 2-digit; month: 2-digit)}}",
       "formatDateTime": "{{- val, datetime(day: 2-digit; month: 2-digit; year: numeric; hour: 2-digit; minute: 2-digit)}}",
       "formatWeekday": "{{- val, datetime(weekday: long)}}"
     },
@@ -419,5 +420,34 @@
       "HOLIDAY": "Feiertag",
       "VISITS_CAPACITY_REACHED": "Keine Termine mehr frei"
     }
+  },
+  "timeline": {
+    "breadcrumb": "Timeline",
+    "title": "Timeline von Modell {{- name}}",
+    "today": "Heute",
+    "date": "Datum",
+    "total": "Total",
+    "borrowable": "Total verleihbar: {{quantity}}",
+    "available": "Total verfügbar",
+    "later_one": "{{count}} Reservation nach dem {{- date, datetime(day: 2-digit; month: 2-digit; year: numeric)}}",
+    "later_other": "{{count}} Reservationen nach dem {{- date, datetime(day: 2-digit; month: 2-digit; year: numeric)}}",
+    "layout": {
+      "list": "Liste",
+      "compact": "Kompakt"
+    },
+    "overview": "Übersicht",
+    "overview-hint": "Ziehen oder klicken, um die Ansicht zu verschieben",
+    "max": "max.",
+    "jump-to-start": "Zum Startdatum springen",
+    "general-group": "Allgemein",
+    "status": {
+      "late": "Verspätet",
+      "signed": "Ausgehändigt",
+      "approved": "Genehmigt",
+      "submitted": "Offen",
+      "released": "Verspätet, nicht mehr gezählt"
+    },
+    "quota": "Kontingent",
+    "foreign": "Kein Mitglied von {{- group}}: nutzt deren freies Kontingent"
   }
 }

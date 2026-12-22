@@ -10,7 +10,8 @@
   :VerificationEnum {:values [:NONE_REQUIRED :USER :USER_AND_MODEL]}
   :ContractStateEnum {:values [:OPEN :CLOSED]}
   :AvailabilityDateRestrictionEnum {:values [:NON_WORKDAY :HOLIDAY :VISITS_CAPACITY_REACHED]}
-  :ApprovalBlockerEnum {:values [:NOT_SUBMITTED :EXPIRED :SUSPENDED_USER :SUSPENDED_DELEGATED_USER :POOL_CLOSED :UNAVAILABLE]}}
+  :ApprovalBlockerEnum {:values [:NOT_SUBMITTED :EXPIRED :SUSPENDED_USER :SUSPENDED_DELEGATED_USER :POOL_CLOSED :UNAVAILABLE]}
+  :ReservationStatusEnum {:values [:DRAFT :UNSUBMITTED :SUBMITTED :REJECTED :CANCELED :APPROVED :SIGNED :CLOSED]}}
 
  :input-objects
  {:AvailableForInput {:description "Models with at least `quantity` items available to the user over the whole period."
@@ -103,9 +104,13 @@
                                                   :description "Quantity still available to the group: its entitled quantity (general group: borrowable items minus all entitlements) minus the running reservations allocated to it. Negative = overbooked"}
                                      :reservations {:type (non-null (list (non-null :Reservation)))
                                                     :description "Running reservations allocated to the group"
-                                                    :resolve :reservations}}}
+                                                    :resolve :reservations}
+                                     :foreignReservationIds {:type (non-null (list (non-null :UUID)))
+                                                             :description "Those of `reservations` whose user is not a member of the group (soft overbooking: uses its free quota). Always empty for the general group"}}}
   :EntitlementGroup {:fields {:id {:type (non-null :UUID)}
                               :name {:type (non-null String)}}}
+  :Item {:fields {:id {:type (non-null :UUID)}
+                  :inventoryCode {:type (non-null String)}}}
   :Option {:fields {:id {:type (non-null :UUID)}
                     :name {:type String}
                     :manufacturer {:type String}
@@ -119,6 +124,9 @@
                          :startDate {:type :Date}
                          :endDate {:type :Date}
                          :quantity {:type Int}
+                         :status {:type (non-null :ReservationStatusEnum) :resolve :reservation-status}
+                         :returnedDate {:type :Date}
+                         :item {:type :Item :resolve :item}
                          :model {:type :Model :resolve :model}
                          :option {:type :Option :resolve :option}
                          :user {:type (non-null :User) :resolve :user}}}
