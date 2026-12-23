@@ -38,32 +38,48 @@
       (sql/where [:= :contracts.inventory_pool_id pool-id])
       (sql/order-by [:contracts.created_at :desc] [:contracts.id :asc])))
 
-(defn- word-match
-  "Matches one search word against the contract, its reservations' users,
-  delegated users, models, options, items and orders (as legacy)."
-  [word]
+(defn- ilike-any [cols pattern]
+  (into [:or] (map (fn [col] [:ilike col pattern])) cols))
+
+(defn- ids-matching [table cols pattern]
+  (-> (sql/select :id)
+      (sql/from table)
+      (sql/where (ilike-any cols pattern))))
+
+(defn- ids-matching-word
+  "Ids of the pool's contracts matching one search word by the contract, its
+  reservations' users, delegated users, models, options, items or orders (as
+  legacy)."
+  [pool-id word]
   (let [pattern (str "%" word "%")
-        reservation-cols [:users.login :users.firstname :users.lastname :users.badge_id
-                          :du.login :du.firstname :du.lastname :du.badge_id
-                          :models.manufacturer :models.product :models.version
-                          :options.product :options.version
-                          :items.inventory_code
-                          :orders.purpose]]
-    [:or
-     [:ilike :contracts.compact_id pattern]
-     [:ilike :contracts.purpose pattern]
-     [:ilike :contracts.note pattern]
-     [:exists
-      (-> (sql/select 1)
-          (sql/from :reservations)
-          (sql/join :users [:= :users.id :reservations.user_id])
-          (sql/left-join [:users :du] [:= :du.id :reservations.delegated_user_id]
-                         :orders [:= :orders.id :reservations.order_id]
-                         :options [:= :options.id :reservations.option_id]
-                         :models [:= :models.id :reservations.model_id]
-                         :items [:= :items.id :reservations.item_id])
-          (sql/where [:= :reservations.contract_id :contracts.id]
-                     (into [:or] (map (fn [col] [:ilike col pattern])) reservation-cols)))]]))
+        users (ids-matching :users [:login :firstname :lastname :badge_id] pattern)
+        by-reservation (fn [[fk ids]]
+                         (-> (sql/select :reservations.contract_id)
+                             (sql/from :reservations)
+                             (sql/where [:= :reservations.inventory_pool_id pool-id]
+                                        [:!= :reservations.contract_id nil]
+                                        [:in fk ids])))]
+    {:union-all
+     (into [(-> (ids-matching :contracts [:compact_id :purpose :note] pattern)
+                (sql/where [:= :inventory_pool_id pool-id]))]
+           (map by-reservation)
+           [[:reservations.user_id users]
+            [:reservations.delegated_user_id users]
+            [:reservations.model_id
+             (ids-matching :models [:manufacturer :product :version] pattern)]
+            [:reservations.option_id
+             (ids-matching :options [:product :version] pattern)]
+            [:reservations.item_id
+             (ids-matching :items [:inventory_code] pattern)]
+            [:reservations.order_id
+             (ids-matching :orders [:purpose] pattern)]])}))
+
+(defn- words-cond
+  "Whether the contract matches every one of `words`."
+  [pool-id words]
+  [:in :contracts.id
+   {:intersect (for [word words]
+                 {:nest (ids-matching-word pool-id word)})}])
 
 (defn apply-filters
   [sqlmap pool-id {:keys [state term verification start-date end-date lending-manager?]}]
@@ -73,7 +89,7 @@
              (verification/user-cond pool-id :contracts.user_id)
              (verification/user-and-model-cond pool-id :contracts.id :r.contract_id))
       state (sql/where [:= :contracts.state (str/lower-case (name state))])
-      (seq words) (as-> m (reduce #(sql/where %1 (word-match %2)) m words))
+      (seq words) (sql/where (words-cond pool-id words))
       start-date (sql/where [:>= :contracts.created_at start-date])
       end-date (sql/where [:< :contracts.created_at (.plusDays end-date 1)]))))
 
