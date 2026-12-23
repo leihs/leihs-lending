@@ -7,9 +7,6 @@
    [leihs.lending.server.resources.entitlement-groups.verification :as verification]
    [next.jdbc.sql :refer [query] :rename {query jdbc-query}]))
 
-(def user-to-verify-expr
-  (verification/user-expr :contracts.user_id :contracts.inventory_pool_id))
-
 (def to-be-verified-expr
   (verification/user-and-model-expr [:= :r.contract_id :contracts.id]))
 
@@ -69,10 +66,12 @@
                      (into [:or] (map (fn [col] [:ilike col pattern])) reservation-cols)))]]))
 
 (defn apply-filters
-  [sqlmap {:keys [state term verification start-date end-date lending-manager?]}]
+  [sqlmap pool-id {:keys [state term verification start-date end-date lending-manager?]}]
   (let [words (some->> term (re-seq #"\S+"))]
-    (cond-> (verification/where-levels sqlmap verification lending-manager?
-                                       user-to-verify-expr to-be-verified-expr)
+    (cond-> (verification/where-levels
+             sqlmap verification lending-manager?
+             (verification/user-cond pool-id :contracts.user_id)
+             (verification/user-and-model-cond pool-id :contracts.id :r.contract_id))
       state (sql/where [:= :contracts.state (str/lower-case (name state))])
       (seq words) (as-> m (reduce #(sql/where %1 (word-match %2)) m words))
       start-date (sql/where [:>= :contracts.created_at start-date])
@@ -98,9 +97,9 @@
    {:keys [state term verification start-date end-date page per-page]}
    _]
   (let [rows (-> (base-sqlmap pool-id)
-                 (apply-filters {:state state :term term :verification verification
-                                 :start-date start-date :end-date end-date
-                                 :lending-manager? (lending-manager? pool-id user)})
+                 (apply-filters pool-id {:state state :term term :verification verification
+                                         :start-date start-date :end-date end-date
+                                         :lending-manager? (lending-manager? pool-id user)})
                  (sql/limit (or per-page 10))
                  (sql/offset (* (dec (or page 1)) (or per-page 10)))
                  sql-format

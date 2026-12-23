@@ -17,9 +17,6 @@
    [next.jdbc :refer [execute!] :as jdbc]
    [next.jdbc.sql :refer [query] :rename {query jdbc-query}]))
 
-(def user-to-verify-expr
-  (verification/user-expr :orders.user_id :orders.inventory_pool_id))
-
 (def to-be-verified-expr
   (verification/user-and-model-expr [:= :r.order_id :orders.id]))
 
@@ -59,9 +56,11 @@
                     [:orders.created_at :desc])))
 
 (defn apply-filters
-  [sqlmap {:keys [states start-date end-date term verification lending-manager?]}]
-  (cond-> (verification/where-levels sqlmap verification lending-manager?
-                                     user-to-verify-expr to-be-verified-expr)
+  [sqlmap pool-id {:keys [states start-date end-date term verification lending-manager?]}]
+  (cond-> (verification/where-levels
+           sqlmap verification lending-manager?
+           (verification/user-cond pool-id :orders.user_id)
+           (verification/user-and-model-cond pool-id :orders.id :r.order_id))
     (seq states) (sql/where [:in :orders.state (map (comp str/lower-case name) states)])
     start-date (sql/where [:>= :orders.created_at start-date])
     end-date (sql/where [:< :orders.created_at (.plusDays end-date 1)])
@@ -77,12 +76,12 @@
    {:keys [states start-date end-date term verification page per-page]}
    _]
   (let [rows (-> (base-sqlmap pool-id)
-                 (apply-filters {:states states
-                                 :start-date start-date
-                                 :end-date end-date
-                                 :term term
-                                 :verification verification
-                                 :lending-manager? (lending-manager? pool-id user)})
+                 (apply-filters pool-id {:states states
+                                         :start-date start-date
+                                         :end-date end-date
+                                         :term term
+                                         :verification verification
+                                         :lending-manager? (lending-manager? pool-id user)})
                  (sql/limit (or per-page 10))
                  (sql/offset (* (dec (or page 1)) (or per-page 10)))
                  sql-format
