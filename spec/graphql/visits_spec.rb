@@ -147,6 +147,44 @@ describe "visits" do
     expect(result.dig(:data, :visits, :items).map { |v| v.dig(:user, :firstname) }).to all(eq("Zoltan"))
   end
 
+  context "term" do
+    def user_ids(term)
+      result = visits(term: term)
+      expect(result[:errors]).to be_nil
+      result.dig(:data, :visits, :items).map { |v| v.dig(:user, :id) }
+    end
+
+    let(:borrower) do
+      create(:user, firstname: "Zyxfirst", lastname: "Zyxlast",
+        login: "zyxlogin", badge_id: "ZYX-123")
+    end
+
+    before do
+      create_hand_over
+      create_hand_over(target_user: borrower)
+    end
+
+    it "matches user name, login and badge id" do
+      %w[zyxfirst zyxlast zyxlogin zyx-123].each do |term|
+        expect(user_ids(term)).to eq([borrower.id.to_s])
+      end
+    end
+
+    it "matches words in different fields, in any order" do
+      ["zyxfirst zyxlast", " zyxlast  zyxfirst "].each do |term|
+        expect(user_ids(term)).to eq([borrower.id.to_s])
+      end
+    end
+
+    it "requires every word to match" do
+      expect(user_ids("zyxfirst nomatchzyx")).to eq([])
+    end
+
+    it "ignores a blank term" do
+      expect(user_ids("  ").count).to eq(2)
+    end
+  end
+
   context "isOverdue" do
     it "is true when visit date is in the past" do
       create_hand_over(start_date: Date.today.prev_occurring(:monday))

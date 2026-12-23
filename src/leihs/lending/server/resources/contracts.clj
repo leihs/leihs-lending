@@ -5,6 +5,7 @@
    [honey.sql.helpers :as sql]
    [leihs.lending.server.middlewares.authorize :refer [lending-manager?]]
    [leihs.lending.server.resources.entitlement-groups.verification :as verification]
+   [leihs.lending.server.resources.shared.term-filter :as term-filter]
    [next.jdbc.sql :refer [query] :rename {query jdbc-query}]))
 
 (def to-be-verified-expr
@@ -38,21 +39,17 @@
       (sql/where [:= :contracts.inventory_pool_id pool-id])
       (sql/order-by [:contracts.created_at :desc] [:contracts.id :asc])))
 
-(defn- ilike-any [cols pattern]
-  (into [:or] (map (fn [col] [:ilike col pattern])) cols))
-
-(defn- ids-matching [table cols pattern]
+(defn- ids-matching [table cols word]
   (-> (sql/select :id)
       (sql/from table)
-      (sql/where (ilike-any cols pattern))))
+      (sql/where (term-filter/word-in-any cols word))))
 
 (defn- ids-matching-word
   "Ids of the pool's contracts matching one search word by the contract, its
   reservations' users, delegated users, models, options, items or orders (as
   legacy)."
   [pool-id word]
-  (let [pattern (str "%" word "%")
-        users (ids-matching :users [:login :firstname :lastname :badge_id] pattern)
+  (let [users (ids-matching :users [:login :firstname :lastname :badge_id] word)
         by-reservation (fn [[fk ids]]
                          (-> (sql/select :reservations.contract_id)
                              (sql/from :reservations)
@@ -60,19 +57,19 @@
                                         [:!= :reservations.contract_id nil]
                                         [:in fk ids])))]
     {:union-all
-     (into [(-> (ids-matching :contracts [:compact_id :purpose :note] pattern)
+     (into [(-> (ids-matching :contracts [:compact_id :purpose :note] word)
                 (sql/where [:= :inventory_pool_id pool-id]))]
            (map by-reservation)
            [[:reservations.user_id users]
             [:reservations.delegated_user_id users]
             [:reservations.model_id
-             (ids-matching :models [:manufacturer :product :version] pattern)]
+             (ids-matching :models [:manufacturer :product :version] word)]
             [:reservations.option_id
-             (ids-matching :options [:product :version] pattern)]
+             (ids-matching :options [:product :version] word)]
             [:reservations.item_id
-             (ids-matching :items [:inventory_code] pattern)]
+             (ids-matching :items [:inventory_code] word)]
             [:reservations.order_id
-             (ids-matching :orders [:purpose] pattern)]])}))
+             (ids-matching :orders [:purpose] word)]])}))
 
 (defn- words-cond
   "Whether the contract matches every one of `words`."
@@ -83,7 +80,7 @@
 
 (defn apply-filters
   [sqlmap pool-id {:keys [state term verification start-date end-date lending-manager?]}]
-  (let [words (some->> term (re-seq #"\S+"))]
+  (let [words (term-filter/words term)]
     (cond-> (verification/where-levels
              sqlmap verification lending-manager?
              (verification/user-cond pool-id :contracts.user_id)

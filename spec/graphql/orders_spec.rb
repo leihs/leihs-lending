@@ -110,6 +110,43 @@ describe "orders" do
     expect_graphql_result(result, {orders: {items: [{id: approved.id.to_s}], totalCount: 1}})
   end
 
+  describe "term" do
+    def order_ids(term)
+      result = query("{ orders(term: \"#{term}\") { items { id } totalCount } }",
+        user.id, pool_id: pool.id)
+      expect(result[:errors]).to be_nil
+      result.dig(:data, :orders, :items).map { |o| o[:id] }
+    end
+
+    let(:borrower) do
+      create(:user, firstname: "Zyxfirst", lastname: "Zyxlast",
+        login: "zyxlogin", badge_id: "ZYX-123")
+    end
+    let!(:order) { create_order(user: borrower, purpose: "Zyxpurpose") }
+
+    before { create_order }
+
+    it "matches user name, login, badge id and purpose" do
+      %w[zyxfirst zyxlast zyxlogin zyx-123 zyxpurpose].each do |term|
+        expect(order_ids(term)).to eq([order.id.to_s])
+      end
+    end
+
+    it "matches words in different fields, in any order" do
+      ["zyxfirst zyxlast", " zyxlast  zyxfirst ", "zyxlast zyxpurpose"].each do |term|
+        expect(order_ids(term)).to eq([order.id.to_s])
+      end
+    end
+
+    it "requires every word to match" do
+      expect(order_ids("zyxfirst nomatchzyx")).to eq([])
+    end
+
+    it "ignores a blank term" do
+      expect(order_ids("  ").count).to eq(2)
+    end
+  end
+
   it "includes orders created on the end date" do
     order = create_order(created_at: Date.today.to_time + 23 * 3600)
     create_order(created_at: (Date.today + 1).to_time)

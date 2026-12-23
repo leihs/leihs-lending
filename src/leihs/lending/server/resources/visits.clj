@@ -5,6 +5,7 @@
    [honey.sql.helpers :as sql]
    [leihs.core.time-zone :as tz]
    [leihs.lending.server.resources.entitlement-groups.verification :as verification]
+   [leihs.lending.server.resources.shared.term-filter :as term-filter]
    [next.jdbc.sql :refer [query] :rename {query jdbc-query}]))
 
 (defn- base-sqlmap [pool-id today]
@@ -52,9 +53,7 @@
     start-date (sql/where [:>= :v.date start-date])
     end-date (sql/where [:<= :v.date end-date])
     visit-type (sql/where [:= :v.type (str/lower-case (name visit-type))])
-    (seq term) (sql/where [:or
-                           [:ilike :u.firstname (str "%" term "%")]
-                           [:ilike :u.lastname (str "%" term "%")]])
+    term (term-filter/where-words [:u.firstname :u.lastname :u.login :u.badge_id] term)
     (seq verification)
     (sql/where (verification/levels-cond verification
                                          :v.with_user_to_verify

@@ -14,6 +14,7 @@
    [leihs.lending.server.middlewares.authorize :refer [lending-manager?]]
    [leihs.lending.server.resources.entitlement-groups.verification :as verification]
    [leihs.lending.server.resources.reservations :as res]
+   [leihs.lending.server.resources.shared.term-filter :as term-filter]
    [next.jdbc :refer [execute!] :as jdbc]
    [next.jdbc.sql :refer [query] :rename {query jdbc-query}]))
 
@@ -64,12 +65,9 @@
     (seq states) (sql/where [:in :orders.state (map (comp str/lower-case name) states)])
     start-date (sql/where [:>= :orders.created_at start-date])
     end-date (sql/where [:< :orders.created_at (.plusDays end-date 1)])
-    (seq term) (sql/where [:or
-                           [:ilike :u.firstname (str "%" term "%")]
-                           [:ilike :u.lastname (str "%" term "%")]
-                           [:ilike :u.login (str "%" term "%")]
-                           [:ilike :u.badge_id (str "%" term "%")]
-                           [:ilike :orders.purpose (str "%" term "%")]])))
+    term (term-filter/where-words
+          [:u.firstname :u.lastname :u.login :u.badge_id :orders.purpose]
+          term)))
 
 (defn get-multiple
   [{{tx :tx pool-id :pool-id user :authenticated-entity} :request}
