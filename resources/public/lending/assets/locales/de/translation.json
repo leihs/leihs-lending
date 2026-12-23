@@ -410,6 +410,7 @@
       "submitted": "Offen",
       "released": "Verspätet, nicht mehr gezählt"
     },
-    "quota": "Kontingent"
+    "quota": "Kontingent",
+    "foreign": "Kein Mitglied von {{- group}}: nutzt deren freies Kontingent"
   }
 }

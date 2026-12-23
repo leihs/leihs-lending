@@ -13,9 +13,8 @@ feature "Model timeline" do
   end
   let(:model) { create(:leihs_model, product: "Videokamera") }
   let(:today) { Date.today }
-  # static ids: the backend orders the specific groups by id
-  let(:av_services) { entitlement_group("71e11e00-0000-4000-8000-000000000011", "AV-Services") }
-  let(:film) { entitlement_group("71e11e00-0000-4000-8000-000000000012", "Film") }
+  let(:av_services) { create(:entitlement_group, inventory_pool: pool, name: "AV-Services") }
+  let(:film) { create(:entitlement_group, inventory_pool: pool, name: "Film") }
   let!(:items) do
     (1..10).map do |n|
       create(:item, leihs_model: model, inventory_pool: pool, owner: pool,
@@ -36,13 +35,6 @@ feature "Model timeline" do
       inventory_pool_id: inventory_pool.id,
       role: role
     )
-  end
-
-  def entitlement_group(id, name)
-    database[:entitlement_groups].insert(
-      attributes_for(:entitlement_group).merge(id: id, name: name, inventory_pool_id: pool.id)
-    )
-    EntitlementGroup[id]
   end
 
   def member(firstname, lastname, group)
@@ -218,6 +210,15 @@ feature "Model timeline" do
     ["Simon Soft-Overbooking", "Paul Hard-Overbooking", "Léa Dubois"].each do |name|
       expect(bar(name)["data-kind"]).to eq("submitted")
     end
+
+    # soft overbooking: only Simon is not a member of his group
+    foreign = "Not a member of AV-Services: uses its free quota"
+    expect(bar("Simon Soft-Overbooking")).to have_css("[aria-label='#{foreign}']")
+    ["Otto Overdue", "Gregor van den AV-Services"].each do |name|
+      expect(bar(name)).not_to have_css("[aria-label='#{foreign}']")
+    end
+    bar("Simon Soft-Overbooking").find("[data-test-id='timeline-reservation-user']").click
+    expect(find("[data-test-id='timeline-reservation-foreign']")).to have_text(foreign)
 
     expect(page).not_to have_content("Rita Returned")
     expect(page).not_to have_content("Xaver Faraway")

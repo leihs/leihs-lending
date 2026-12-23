@@ -12,25 +12,53 @@
    [leihs.lending.server.resources.reservations :as res]
    [next.jdbc.sql :refer [query] :rename {query jdbc-query}]))
 
+(defn- memberships
+  "Set of [reservation-id entitlement-group-id] for the groups of the
+  reservations' users, from the same source as the allocation."
+  [tx reservation-ids]
+  (if (empty? reservation-ids)
+    #{}
+    (-> res/base-sqlmap
+        (sql/select :entitlement_groups_users.entitlement_group_id)
+        (sql/join :entitlement_groups_users
+                  [:= :entitlement_groups_users.user_id :reservations.user_id])
+        (sql/where [:in :reservations.id reservation-ids])
+        sql-format
+        (->> (jdbc-query tx)
+             (map (juxt :id :entitlement_group_id))
+             set))))
+
 (defn- group->row
-  [[group-id {:keys [in-quantity running-reservations]}]]
-  {:entitlement_group_id (when-not (= group-id :general) group-id)
-   :in_quantity in-quantity
-   :reservation_ids running-reservations})
+  [member? [group-id {:keys [in-quantity running-reservations]}]]
+  (let [general? (= group-id :general)]
+    {:entitlement_group_id (when-not general? group-id)
+     :in_quantity in-quantity
+     :reservation_ids running-reservations
+     :foreign_reservation_ids (if general?
+                                []
+                                (remove #(member? [% group-id]) running-reservations))}))
 
 (defn get-multiple
   "Raw availability changes of the model in the pool, sorted by date, starting
   today. Each change holds until the next one. General group comes first, the
-  others follow sorted by id."
+  others follow sorted by name, as allocated."
   [{{tx :tx pool-id :pool-id} :request} _ {model-id :id}]
-  (->> (ch/main tx model-id pool-id)
-       (sort-by key)
-       (map (fn [[date groups]]
-              {:date date
-               :groups (->> groups
-                            (sort-by (fn [[group-id _]]
-                                       (when-not (= group-id :general) (str group-id))))
-                            (map group->row))}))))
+  (let [positions (->> (q/get-inventory-pool-and-model-group-ids tx model-id pool-id)
+                       (map-indexed (fn [i group-id] [group-id i]))
+                       (into {:general -1}))
+        changes (ch/main tx model-id pool-id)
+        member? (->> (vals changes)
+                     (mapcat vals)
+                     (mapcat :running-reservations)
+                     distinct
+                     (memberships tx))]
+    (->> changes
+         (sort-by key)
+         (map (fn [[date groups]]
+                {:date date
+                 :groups (->> groups
+                              (sort-by (fn [[group-id _]] (positions group-id)))
+                              (map #(group->row member? %)))})))))
 
 (defn- assert-group-in-pool! [tx pool-id group-id]
   (when-not (-> entitlement-groups/base-sqlmap

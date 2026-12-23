@@ -7,7 +7,7 @@
                         SelectValue]]
    ["cn" :refer [cn]]
    ["date-fns" :as date-fns]
-   ["lucide-react" :refer [CalendarCheck CalendarRange Mail Phone]]
+   ["lucide-react" :refer [CalendarCheck CalendarRange Info Mail Phone]]
    ["react-i18next" :refer [useTranslation]]
    ["react-router" :as router]
    [leihs.lending.client.lib.calendar :as cal]
@@ -79,14 +79,18 @@
 (defn- reservations-by-group
   "Group key -> its reservations over all changes, each reservation under the
    first group holding it, sorted by `bar-order`. Each gets its `:releaseDate`
-   (see `release-dates`)."
+   (see `release-dates`) and `:foreign` when its user is not a member of the
+   group."
   [changes]
   (let [releases (release-dates changes)
         entries (for [change changes
                       group (:groups change)
+                      :let [foreign-ids (set (:foreignReservationIds group))]
                       reservation (:reservations group)]
                   [(group-key group)
-                   (assoc reservation :releaseDate (get releases (:id reservation)))])]
+                   (assoc reservation
+                          :releaseDate (get releases (:id reservation))
+                          :foreign (contains? foreign-ids (:id reservation)))])]
     (->> entries
          (reduce (fn [{:keys [seen] :as acc} [k reservation]]
                    (if (seen (:id reservation))
@@ -226,10 +230,11 @@
                                    value)))}))))
 
 (defui BarDetails
-  "Period and user's contact of a reservation."
-  [{:keys [reservation]}]
+  "Period and user's contact of a reservation, and whether the user is a
+   stranger to the group."
+  [{:keys [reservation group-label]}]
   (let [[t] (useTranslation)
-        {:keys [startDate endDate user]} reservation
+        {:keys [startDate endDate user foreign]} reservation
         {:keys [email phone]} user
         line (fn [icon content]
                ($ :div {:class-name "flex items-center gap-2"}
@@ -244,17 +249,21 @@
        (when email
          (line Mail ($ :a {:href (str "mailto:" email) :class-name "underline"} email)))
        (when phone
-         (line Phone ($ :a {:href (str "tel:" phone) :class-name "underline"} phone))))))
+         (line Phone ($ :a {:href (str "tel:" phone) :class-name "underline"} phone)))
+       (when foreign
+         (line Info ($ :span {:data-test-id "timeline-reservation-foreign"}
+                       (t "timeline.foreign" #js {:group group-label})))))))
 
 (defui Bar
   "A reservation as a bar over its days, labelled above with the item's
    inventory code and the user at the start of its shown part. Late ones
    extend lighter to the end of the range, as their return is open, and dashed
    from when they no longer count as blocking. Clicking it shows its details."
-  [{:keys [reservation first-day day-count today-key]}]
-  (let [[open? set-open!] (uix/use-state false)
+  [{:keys [reservation group-label first-day day-count today-key]}]
+  (let [[t] (useTranslation)
+        [open? set-open!] (uix/use-state false)
         open! #(set-open! true)
-        {:keys [startDate endDate releaseDate quantity user item]} reservation
+        {:keys [startDate endDate releaseDate quantity user item foreign]} reservation
         late (late? reservation today-key)
         last-key (cal/day-key (date-fns/addDays first-day (dec day-count)))
         day-before #(cal/day-key (date-fns/subDays (date-from-iso %) 1))
@@ -294,11 +303,14 @@
                 ($ :span {:class-name "px-1"
                           :data-test-id "timeline-reservation-user"}
                    (when (> quantity 1) (str quantity "× "))
-                   (user-name user)))))
+                   (user-name user))
+                (when foreign
+                  ($ Info {:class-name "size-4 text-muted-foreground"
+                           :aria-label (t "timeline.foreign" #js {:group group-label})})))))
        ($ PopoverContent {:align "start"
                           :class-name "w-auto text-sm"
                           :data-test-id "timeline-reservation-details"}
-          ($ BarDetails {:reservation reservation})))))
+          ($ BarDetails {:reservation reservation :group-label group-label})))))
 
 (defui Legend []
   (let [[t] (useTranslation)]
@@ -343,6 +355,7 @@
                  ($ :div {:class-name "absolute inset-0 flex"}
                     ($ DayCells {:days days :today-key today-key}))
                  ($ Bar {:reservation reservation
+                         :group-label label
                          :first-day first-day
                          :day-count day-count
                          :today-key today-key}))))))))

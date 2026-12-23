@@ -410,6 +410,7 @@
       "submitted": "Submitted",
       "released": "Overdue, no longer counted"
     },
-    "quota": "Quota"
+    "quota": "Quota",
+    "foreign": "Not a member of {{- group}}: uses its free quota"
   }
 }

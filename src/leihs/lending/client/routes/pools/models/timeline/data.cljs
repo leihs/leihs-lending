@@ -18,6 +18,7 @@
              name
            }
            inQuantity
+           foreignReservationIds
            reservations {
              id
              startDate
