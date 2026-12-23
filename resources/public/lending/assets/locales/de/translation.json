@@ -36,8 +36,8 @@
         "all": "Visierungspflicht (alle)",
         "count": "Visierungspflicht ({{count}})",
         "none": "Nicht visierungspflichtig",
-        "user": "Benutzer:in visierungspflichtig (ohne Modell)",
-        "user-and-model": "Zu prüfen"
+        "user": "Visierungspflichtig (nur Benutzer:in)",
+        "user-and-model": "Visierungspflichtig (Benutzer:in und Modelle)"
       }
     }
   },
@@ -93,7 +93,13 @@
     "api_browser": "API browser (root schema)",
     "debug": "Debug",
     "pools": {
-      "name": "Pool"
+      "name": "Pool",
+      "role": "Rolle",
+      "roles": {
+        "GROUP_MANAGER": "Gruppen-Verwalter:in",
+        "LENDING_MANAGER": "Ausleihe-Verwalter:in",
+        "INVENTORY_MANAGER": "Inventar-Verwalter:in"
+      }
     }
   },
   "orders": {
@@ -214,6 +220,7 @@
       "available": "Verfügbar",
       "available-in-period": "Verfügbar im Zeitraum",
       "difference": "Differenz",
+      "no-overbooking": "Ungenügende Verfügbarkeit",
       "pre-existing-overbooking": "Vorbestehende Überbuchung",
       "available-in-other-groups": "Zusätzlich verfügbar in anderen Gruppen",
       "borrowable": "Total verleihbar: {{quantity}}",

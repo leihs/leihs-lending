@@ -9,6 +9,7 @@
    [clojure.string :as str]
    [leihs.lending.client.components.entities.model-badge :refer [ModelBadge]]
    [leihs.lending.client.lib.hooks :as hooks]
+   [leihs.lending.client.lib.roles :refer [use-group-manager?]]
    [leihs.lending.client.routes.pools.orders.edit.data :as data]
    [uix.core :as uix :refer [$ defui]]))
 
@@ -25,11 +26,15 @@
             ($ X {:class-name "size-5 text-error"
                   :data-test-id test-id}))))))
 
+(defn- unavailable? [{:keys [kind availableQuantity]}]
+  (and (= kind :model) (< availableQuantity 1)))
+
 (defui ResultItem
-  [{:keys [item]}]
+  [{:keys [item disabled?]}]
   (let [[t] (useTranslation)
         {:keys [kind type isPackage]} item]
     ($ ComboboxItem {:value item
+                     :disabled disabled?
                      :class-name "items-start justify-between gap-4 pr-2"
                      :data-test-id "model-search-item"}
        ($ :span {:class-name "flex items-start gap-2"}
@@ -48,6 +53,7 @@
    the chosen item (`:kind` is `:model` or `:template`)."
   [{:keys [date-range on-select]}]
   (let [[t] (useTranslation)
+        group-manager? (use-group-manager?)
         [term set-term!] (uix/use-state "")
         [open? set-open!] (uix/use-state false)
         [debounced-term] (hooks/use-debounce (str/trim term) 300)
@@ -61,7 +67,9 @@
                        (map (fn [{:keys [label items]}]
                               #js {:value label :items (into-array items)}))
                        into-array))
-                [data])]
+                [data])
+        unavailable-hint? (and group-manager?
+                               (some unavailable? (mapcat :items data)))]
     ($ Combobox {:items groups
                  :filter nil
                  :value nil
@@ -94,4 +102,10 @@
                      (t (str "orders.edit.search." (name (.-value group)))))
                   ($ ComboboxCollection
                      (fn [item]
-                       ($ ResultItem {:key (:id item) :item item}))))))))))
+                       ($ ResultItem {:key (:id item)
+                                      :item item
+                                      :disabled? (and group-manager? (unavailable? item))}))))))
+          (when unavailable-hint?
+            ($ :div {:class-name "border-t px-2 py-1.5 text-xs text-muted-foreground"
+                     :data-test-id "no-overbooking-hint"}
+               (t "orders.edit.no-overbooking")))))))

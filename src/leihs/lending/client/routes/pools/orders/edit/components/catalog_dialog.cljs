@@ -8,6 +8,7 @@
                         SelectValue]]
    ["@@/spinner" :refer [Spinner]]
    ["@@/table" :refer [Table TableBody TableCell TableHeader TableRow]]
+   ["@@/tooltip" :refer [Tooltip TooltipContent TooltipTrigger]]
    ["lucide-react" :refer [ListX]]
    ["react-i18next" :refer [useTranslation]]
    [clojure.string :as str]
@@ -15,6 +16,7 @@
    [leihs.lending.client.components.entities.inventory-image :refer [InventoryImage]]
    [leihs.lending.client.lib.date-utils :refer [date-from-iso]]
    [leihs.lending.client.lib.hooks :as hooks]
+   [leihs.lending.client.lib.roles :refer [use-group-manager?]]
    [leihs.lending.client.lib.utils :refer [cj]]
    [leihs.lending.client.routes.pools.orders.edit.components.category-tree :refer [CategoryTree]]
    [leihs.lending.client.routes.pools.orders.edit.components.model-search-field :refer [ModelAvailability]]
@@ -26,7 +28,16 @@
 (defui ^:private ModelRow
   [{:keys [model quantity current? busy? disabled? on-select]}]
   (let [[t] (useTranslation)
-        unavailable? (< (:availableQuantity model) quantity)]
+        group-manager? (use-group-manager?)
+        unavailable? (< (:availableQuantity model) quantity)
+        blocked? (and unavailable? group-manager?)
+        select-button ($ Button {:variant "outline"
+                                 :disabled (or current? disabled? blocked?)
+                                 :title (when current? (t "orders.catalog-dialog.current-model"))
+                                 :data-test-id "catalog-model-select"
+                                 :onClick #(on-select model)}
+                         (when busy? ($ Spinner))
+                         (t "orders.catalog-dialog.select"))]
     ($ TableRow {:class-name "bg-muted/60 hover:bg-muted border-muted-foreground/20 [&>td]:py-1"
                  :data-test-id "catalog-model"
                  :data-unavailable unavailable?}
@@ -41,13 +52,15 @@
                                 :quantity quantity
                                 :test-id "catalog-model-unavailable"}))
        ($ TableCell {:class-name "text-right"}
-          ($ Button {:variant "outline"
-                     :disabled (or current? disabled?)
-                     :title (when current? (t "orders.catalog-dialog.current-model"))
-                     :data-test-id "catalog-model-select"
-                     :onClick #(on-select model)}
-             (when busy? ($ Spinner))
-             (t "orders.catalog-dialog.select"))))))
+          (if blocked?
+            ($ Tooltip
+               ($ TooltipTrigger {:as-child true}
+                  ($ :span {:class-name "inline-block"
+                            :tab-index 0
+                            :data-test-id "no-overbooking-hint"}
+                     select-button))
+               ($ TooltipContent (t "orders.edit.no-overbooking")))
+            select-button)))))
 
 (defn- model-rows
   "Rows for `models`, without the unavailable ones when `only-available?`."

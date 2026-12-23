@@ -16,27 +16,33 @@
 
 (defui VerificationFilter
   "Multi-select of verification `levels`; `selected` are the effective ones
-  (role default when the URL has none). None selected means all. Ticks show
-  at once and follow `selected` once the page reloads."
+  (role default when the URL has none). None selected means all, shown as all
+  ticked. Ticks show at once and follow `selected` once the page reloads."
   [{:keys [class-name levels selected]}]
   (let [[t] (useTranslation)
         [search-params set-search-params!] (router/useSearchParams)
         [current set-current!] (uix/use-state selected)
         _ (uix/use-effect #(set-current! selected) [selected])
-        selected-set (set current)
+        selected-set (if (seq current) (set current) (set levels))
         toggle! (fn [level checked?]
-                  (let [new-levels (filter #(if (= % level) checked? (selected-set %))
-                                           levels)]
+                  (let [checked (filter #(if (= % level) checked? (selected-set %))
+                                        levels)
+                        new-levels (if (= (count checked) (count levels)) [] checked)]
                     (set-current! new-levels)
                     (.set search-params verification/PARAM
                           (verification/param-value new-levels))
                     (.set search-params "page" "1")
                     (set-search-params! search-params)))
-        trigger-label (case (count current)
-                        0 (t "components.filters.verification.all")
-                        1 (t (label-keys (first current)))
+        trigger-label (cond
+                        (= (count selected-set) (count levels))
+                        (t "components.filters.verification.all")
+
+                        (= (count selected-set) 1)
+                        (t (label-keys (first selected-set)))
+
+                        :else
                         (t "components.filters.verification.count"
-                           #js {:count (count current)}))]
+                           #js {:count (count selected-set)}))]
 
     ($ DropdownMenu
        ($ DropdownMenuTrigger {:as-child true}
