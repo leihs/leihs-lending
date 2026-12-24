@@ -31,6 +31,13 @@
       },
       "term": {
         "placeholder": "Filtern nach Begriff"
+      },
+      "verification": {
+        "all": "Visierungspflicht (alle)",
+        "count": "Visierungspflicht ({{count}})",
+        "none": "Nicht visierungspflichtig",
+        "user": "Visierungspflichtig (nur Benutzer:in)",
+        "user-and-model": "Visierungspflichtig (Benutzer:in und Modelle)"
       }
     }
   },
@@ -86,7 +93,13 @@
     "api_browser": "API browser (root schema)",
     "debug": "Debug",
     "pools": {
-      "name": "Pool"
+      "name": "Pool",
+      "role": "Rolle",
+      "roles": {
+        "GROUP_MANAGER": "Gruppen-Verwalter:in",
+        "LENDING_MANAGER": "Ausleihe-Verwalter:in",
+        "INVENTORY_MANAGER": "Inventar-Verwalter:in"
+      }
     }
   },
   "orders": {
@@ -94,9 +107,6 @@
       "start-date": "Von",
       "end-date": "Bis",
       "all-states": "Status (alle)",
-      "verification-all": "Visierungspflicht (alle)",
-      "to-be-verified": "visierungspflichtig",
-      "not-to-be-verified": "nicht visierungspflichtig",
       "reset": "Filter zurücksetzen"
     },
     "state": {
@@ -210,6 +220,7 @@
       "available": "Verfügbar",
       "available-in-period": "Verfügbar im Zeitraum",
       "difference": "Differenz",
+      "no-overbooking": "Ungenügende Verfügbarkeit",
       "pre-existing-overbooking": "Vorbestehende Überbuchung",
       "available-in-other-groups": "Zusätzlich verfügbar in anderen Gruppen",
       "borrowable": "Total verleihbar: {{quantity}}",
@@ -225,10 +236,7 @@
     "filters": {
       "start-date": "Von",
       "end-date": "Bis",
-      "all-states": "Status (alle)",
-      "verification-all": "Visierungspflicht (alle)",
-      "to-be-verified": "visierungspflichtig",
-      "not-to-be-verified": "nicht visierungspflichtig"
+      "all-states": "Status (alle)"
     },
     "state": {
       "open": "Unterschrieben",
@@ -259,17 +267,11 @@
       "start-date": "Von",
       "end-date": "Bis",
       "all-visits": "Alle Besuche",
-      "verification-all": "Visierungspflicht (alle)",
       "reset": "Filter zurücksetzen"
     },
     "type": {
       "hand-over": "Aushändigung",
       "take-back": "Rücknahme"
-    },
-    "verification": {
-      "none": "Nicht visierungspflichtig",
-      "user": "Benutzer:in",
-      "user-and-model": "Benutzer:in und Modell"
     },
     "table": {
       "name": "Name",

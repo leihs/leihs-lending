@@ -13,6 +13,7 @@
    [leihs.lending.client.components.entities.items-popover :refer [ItemsPopover]]
    [leihs.lending.client.components.entities.user-popover :refer [UserPopover]]
    [leihs.lending.client.lib.date-utils :refer [date-time-from-iso format-date]]
+   [leihs.lending.client.lib.roles :refer [use-group-manager?]]
    [leihs.lending.client.lib.utils :refer [jc]]
    [uix.core :as uix :refer [$ defui]]))
 
@@ -23,6 +24,8 @@
         user (:user contract)
         name (str (:firstname user) " " (:lastname user))
         state (:state contract)
+        group-manager? (use-group-manager?)
+        take-back? (and (= state "OPEN") (not group-manager?))
         days (:maxDuration contract)
         not-available #(.. toast (message (t "common.action-not-available")))
         document-link (fn [href test-id content]
@@ -64,7 +67,7 @@
        ($ TableCell
           ($ :div {:class-name "flex justify-end"}
              ($ ButtonGroup
-                (if (= state "OPEN")
+                (if take-back?
                   ($ Button {:variant "outline"
                              :data-test-id "take-back"
                              :onClick not-available}
@@ -80,7 +83,7 @@
                                  :data-test-id "contract-actions-menu"}
                          ($ ChevronDown)))
                    ($ DropdownMenuContent {:align "end" :class-name "min-w-48"}
-                      (when (= state "OPEN")
+                      (when take-back?
                         ($ DropdownMenuItem {:asChild true}
                            (contract-link (t "contracts.actions.contract"))))
                       ($ DropdownMenuItem {:asChild true}

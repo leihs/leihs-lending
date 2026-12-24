@@ -1,11 +1,12 @@
 (ns leihs.lending.client.routes.pools.visits.data
   (:require
    [leihs.lending.client.lib.urql :as urql]
+   [leihs.lending.client.lib.verification :as verification]
    [promesa.core :as p]))
 
 (def list-query
   "query ($startDate: Date, $endDate: Date, $visitType: VisitTypeEnum,
-                $term: String, $verification: VerificationEnum,
+                $term: String, $verification: [VerificationEnum!],
                 $page: Int, $perPage: Int) {
      visits(startDate: $startDate, endDate: $endDate, visitType: $visitType,
             term: $term, verification: $verification,
@@ -94,16 +95,17 @@
    pager."
   [pool-id search-params]
   (let [get-param (fn [k] (not-empty (.get search-params k)))
+        levels (verification/selected-levels search-params [])
         page (js/parseInt (or (get-param "page") "1"))
         per-page (js/parseInt (or (get-param "size") "50"))
-        variables (into {:page page :perPage per-page}
-                        (->> [:term
-                              :startDate
-                              :endDate
-                              :visitType
-                              :verification]
-                             (map #(vector % (get-param (name %))))
-                             (filter second)))
+        variables (cond-> (into {:page page :perPage per-page}
+                                (->> [:term
+                                      :startDate
+                                      :endDate
+                                      :visitType]
+                                     (map #(vector % (get-param (name %))))
+                                     (filter second)))
+                    (seq levels) (assoc :verification (clj->js levels)))
         client (urql/make-pool-client pool-id)]
     (p/let [data (urql/run-query client list-query variables)
             visits (get-in data [:visits :items])
@@ -111,4 +113,5 @@
       {:visits visits
        :page page
        :per-page per-page
+       :verification levels
        :total-count total-count})))

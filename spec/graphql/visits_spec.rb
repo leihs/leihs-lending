@@ -3,7 +3,7 @@ require_relative "graphql_helper"
 
 VISITS_GQL = <<~GQL
   query Visits($visitType: VisitTypeEnum, $date: Date, $term: String,
-               $verification: VerificationEnum, $page: Int, $perPage: Int) {
+               $verification: [VerificationEnum!], $page: Int, $perPage: Int) {
     visits(visitType: $visitType, date: $date, term: $term,
            verification: $verification, page: $page, perPage: $perPage) {
       items {
@@ -147,6 +147,44 @@ describe "visits" do
     expect(result.dig(:data, :visits, :items).map { |v| v.dig(:user, :firstname) }).to all(eq("Zoltan"))
   end
 
+  context "term" do
+    def user_ids(term)
+      result = visits(term: term)
+      expect(result[:errors]).to be_nil
+      result.dig(:data, :visits, :items).map { |v| v.dig(:user, :id) }
+    end
+
+    let(:borrower) do
+      create(:user, firstname: "Zyxfirst", lastname: "Zyxlast",
+        login: "zyxlogin", badge_id: "ZYX-123")
+    end
+
+    before do
+      create_hand_over
+      create_hand_over(target_user: borrower)
+    end
+
+    it "matches user name, login and badge id" do
+      %w[zyxfirst zyxlast zyxlogin zyx-123].each do |term|
+        expect(user_ids(term)).to eq([borrower.id.to_s])
+      end
+    end
+
+    it "matches words in different fields, in any order" do
+      ["zyxfirst zyxlast", " zyxlast  zyxfirst "].each do |term|
+        expect(user_ids(term)).to eq([borrower.id.to_s])
+      end
+    end
+
+    it "requires every word to match" do
+      expect(user_ids("zyxfirst nomatchzyx")).to eq([])
+    end
+
+    it "ignores a blank term" do
+      expect(user_ids("  ").count).to eq(2)
+    end
+  end
+
   context "isOverdue" do
     it "is true when visit date is in the past" do
       create_hand_over(start_date: Date.today.prev_occurring(:monday))
@@ -245,7 +283,7 @@ describe "visits" do
 
     it "NONE_REQUIRED returns visits without verification" do
       create_hand_over
-      result = visits(verification: "NONE_REQUIRED")
+      result = visits(verification: ["NONE_REQUIRED"])
       expect(result[:errors]).to be_nil
       expect(result.dig(:data, :visits, :items).size).to eq(1)
       expect(result.dig(:data, :visits, :items, 0, :withUserToVerify)).to be false
@@ -254,7 +292,7 @@ describe "visits" do
     it "USER returns visits where user verification required" do
       create_hand_over
       setup_verification_group
-      result = visits(verification: "USER")
+      result = visits(verification: ["USER"])
       expect(result[:errors]).to be_nil
       expect(result.dig(:data, :visits, :items).size).to eq(1)
       expect(result.dig(:data, :visits, :items, 0, :withUserToVerify)).to be true
@@ -264,10 +302,26 @@ describe "visits" do
     it "USER_AND_MODEL returns visits where user and model verification required" do
       create_hand_over
       setup_verification_group(with_model: true)
-      result = visits(verification: "USER_AND_MODEL")
+      result = visits(verification: ["USER_AND_MODEL"])
       expect(result[:errors]).to be_nil
       expect(result.dig(:data, :visits, :items).size).to eq(1)
       expect(result.dig(:data, :visits, :items, 0, :withUserAndModelToVerify)).to be true
+    end
+
+    it "excludes USER_AND_MODEL from USER" do
+      create_hand_over
+      setup_verification_group(with_model: true)
+      result = visits(verification: ["USER"])
+      expect(result[:errors]).to be_nil
+      expect(result.dig(:data, :visits, :items)).to be_empty
+    end
+
+    it "combines levels" do
+      create_hand_over
+      setup_verification_group(with_model: true)
+      result = visits(verification: ["NONE_REQUIRED", "USER_AND_MODEL"])
+      expect(result[:errors]).to be_nil
+      expect(result.dig(:data, :visits, :items).size).to eq(1)
     end
   end
 
@@ -302,6 +356,27 @@ describe "visits" do
 
     it "returns nothing for an unknown id" do
       expect_graphql_result(visit_by_id(SecureRandom.uuid), {visit: nil})
+    end
+  end
+
+  context "group manager" do
+    let(:group_manager) { create(:user) }
+
+    before { grant_pool_access(group_manager, pool, role: "group_manager") }
+
+    it "is denied the visits list" do
+      create_hand_over
+      result = query(VISITS_GQL, group_manager.id, pool_id: pool.id)
+      expect_graphql_error(result, status: 403)
+      expect(result.dig(:data, :visits)).to be_nil
+    end
+
+    it "is denied a single visit" do
+      create_hand_over
+      id = visits.dig(:data, :visits, :items, 0, :id)
+      result = query(VISIT_GQL, group_manager.id, pool_id: pool.id, variables: {id: id})
+      expect_graphql_error(result, status: 403)
+      expect(result.dig(:data, :visit)).to be_nil
     end
   end
 end

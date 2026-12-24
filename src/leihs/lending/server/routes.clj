@@ -40,12 +40,12 @@
     ["/contracts/:contract-id"
      {:parameters {:path {:contract-id :uuid}}}
      ["" {:get {:handler html-contracts/show}}]
-     ["/value-list" {:middleware [authorize/wrap-any-manager]
+     ["/value-list" {:middleware [authorize/wrap]
                      :get {:handler html-value-lists/show-for-contract}}]
-     ["/picking-list" {:middleware [authorize/wrap-any-manager]
+     ["/picking-list" {:middleware [authorize/wrap]
                        :get {:handler html-picking-lists/show-for-contract}}]]
     ["/reservations/value-list"
-     {:middleware [authorize/wrap-any-manager]
+     {:middleware [authorize/wrap]
       :post {:handler html-value-lists/show-for-reservations}}]]])
 
 (defn handler []

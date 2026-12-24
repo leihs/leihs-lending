@@ -5,6 +5,7 @@
    [leihs.core.availability.changes :as ch]
    [leihs.core.availability.core :as av]
    [leihs.core.availability.queries :as q]
+   [leihs.lending.server.middlewares.authorize :refer [lending-manager?]]
    [leihs.lending.server.resources.items :as items]
    [leihs.lending.server.resources.models :as models]
    [leihs.lending.server.resources.options :as options]
@@ -273,10 +274,24 @@
         (->> (jdbc-query tx))
         first)))
 
+(defn- assert-available-for-group-manager!
+  "Group managers may not overbook: 422 unless one more of the model is
+  available to the user over the period."
+  [tx pool-id authenticated-entity {:keys [user-id start-date end-date]} model-id]
+  (when (and model-id
+             (not (lending-manager? pool-id authenticated-entity))
+             (< (av/maximum-available-in-pool-and-period-summed-for-groups
+                 tx model-id user-id start-date end-date pool-id)
+                1))
+    (throw (ex-info "Not available" {:status 422}))))
+
 (defn create-for-model!
-  [{{tx :tx pool-id :pool-id} :request} {:keys [order-id model-id] :as args} _]
+  [{{tx :tx pool-id :pool-id user :authenticated-entity} :request}
+   {:keys [order-id model-id] :as args}
+   _]
   (assert-order-submitted! tx pool-id order-id)
   (models/assert-lendable-in-pool! tx pool-id model-id)
+  (assert-available-for-group-manager! tx pool-id user args model-id)
   (insert! tx pool-id args {:model_id model-id}))
 
 (defn create-for-option!
@@ -287,12 +302,15 @@
 
 (defn create-by-inventory-code!
   "Reserves the item's model (item not assigned) or the option."
-  [{{tx :tx pool-id :pool-id} :request} {:keys [order-id inventory-code] :as args} _]
+  [{{tx :tx pool-id :pool-id user :authenticated-entity} :request}
+   {:keys [order-id inventory-code] :as args}
+   _]
   (assert-order-submitted! tx pool-id order-id)
   (let [record (-> (resolve-inventory-code tx pool-id inventory-code)
                    (select-keys [:model_id :option_id]))]
     (when (and order-id (:option_id record))
       (throw (ex-info "Options cannot be added to an order" {:status 422})))
+    (assert-available-for-group-manager! tx pool-id user args (:model_id record))
     (insert! tx pool-id args record)))
 
 (def ^:private non-editable-statuses #{"rejected" "signed" "closed" "canceled"})

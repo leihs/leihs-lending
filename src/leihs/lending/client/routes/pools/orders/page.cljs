@@ -8,7 +8,10 @@
    [leihs.lending.client.components.filters.reset :refer [Reset]]
    [leihs.lending.client.components.filters.select-filter :refer [SelectFilter]]
    [leihs.lending.client.components.filters.term-filter :refer [TermFilter]]
+   [leihs.lending.client.components.filters.verification-filter :refer [VerificationFilter]]
    [leihs.lending.client.components.pagination :as pagination]
+   [leihs.lending.client.lib.roles :refer [use-group-manager?]]
+   [leihs.lending.client.lib.verification :as verification]
    [leihs.lending.client.routes.pools.orders.components.table.order-row :refer [OrderRow]]
    [leihs.lending.client.routes.pools.orders.components.table.skeleton-row :refer [SkeletonRow]]
    [leihs.lending.client.routes.pools.orders.data :as data]
@@ -16,7 +19,8 @@
 
 (defui page []
   (let [[t] (useTranslation)
-        {:keys [orders page per-page total-count]} (router/useLoaderData)
+        {:keys [orders page per-page total-count] selected-levels :verification} (router/useLoaderData)
+        group-manager? (use-group-manager?)
         pagination {:page-size per-page :page page :total-rows total-count}
         total-pages (js/Math.ceil (/ total-count per-page))
         skeleton-size (if (= page total-pages)
@@ -44,11 +48,9 @@
                                       {:value "SUBMITTED" :test-id "SUBMITTED"  :content (t "orders.state.submitted")}
                                       {:value "APPROVED" :test-id "APPROVED" :content (t "orders.state.approved")}
                                       {:value "REJECTED" :test-id "REJECTED" :content (t "orders.state.rejected")}]})
-             ($ SelectFilter {:class-name "w-[200px]"
-                              :param "toBeVerified"
-                              :items [{:value nil :test-id "all" :content (t "orders.filters.verification-all")}
-                                      {:value "true" :test-id "true"  :content (t "orders.filters.to-be-verified")}
-                                      {:value "false" :test-id "false" :content (t "orders.filters.not-to-be-verified")}]})
+             ($ VerificationFilter {:class-name "w-[200px]"
+                                    :levels (verification/levels-for group-manager?)
+                                    :selected selected-levels})
              ($ Reset {:on-reset handle-reset})))
 
        ($ CardContent

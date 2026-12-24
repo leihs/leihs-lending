@@ -13,6 +13,7 @@
    [leihs.lending.client.components.booking-calendar.month-nav :refer [MonthNav]]
    [leihs.lending.client.lib.calendar :as cal]
    [leihs.lending.client.lib.date-utils :refer [date-from-iso]]
+   [leihs.lending.client.lib.roles :refer [use-group-manager?]]
    [leihs.lending.client.lib.utils :refer [jc]]
    [leihs.lending.client.provider.action-error-provider :refer [use-show-error]]
    [leihs.lending.client.routes.pools.orders.edit.components.availability-info
@@ -101,6 +102,16 @@
           :user-id (:id user)
           :exclude-reservation-ids reservation-ids}
          (and open? (some? start-date) (some? end-date)))
+
+        line-quantity #(if single-line? quantity (:quantity %))
+        available-quantities (map #(:availableQuantity
+                                    (get lines-availability (get-in % [:model :id])))
+                                  merged-lines)
+        group-manager? (use-group-manager?)
+        overbooking? (some true? (map #(and (some? %2) (< %2 (line-quantity %1)))
+                                      merged-lines available-quantities))
+        blocked? (and group-manager?
+                      (or overbooking? lines-error? (some nil? available-quantities)))
 
         available? (if single-line?
                      (fn [day] (>= (or (:availableQuantity day) 0) quantity))
@@ -199,16 +210,20 @@
                       :let [model-id (get-in line [:model :id])]]
                   ($ LineSummary {:key model-id
                                   :line line
-                                  :quantity (if single-line? quantity (:quantity line))
+                                  :quantity (line-quantity line)
                                   :availability (get lines-availability model-id)
                                   :error? lines-error?}))))
 
-          ($ DialogFooter
+          ($ DialogFooter {:class-name "items-center"}
+             (when (and group-manager? overbooking?)
+               ($ :span {:class-name "mr-auto text-sm text-muted-foreground"
+                         :data-test-id "no-overbooking-hint"}
+                  (t "orders.edit.no-overbooking")))
              ($ DialogClose {:as-child true}
                 ($ Button {:type "button" :variant "outline"} (t "common.cancel")))
              ($ Button {:type "button"
                         :data-test-id "calendar-save"
-                        :disabled (or saving? (nil? start-date) (nil? end-date))
+                        :disabled (or saving? (nil? start-date) (nil? end-date) blocked?)
                         :onClick save!}
                 (when saving? ($ Spinner))
                 (t "orders.calendar.save")))))))

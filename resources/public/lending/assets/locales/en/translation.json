@@ -31,6 +31,13 @@
       },
       "term": {
         "placeholder": "Filter by term"
+      },
+      "verification": {
+        "all": "Verification (all)",
+        "count": "Verification ({{count}})",
+        "none": "No verification required",
+        "user": "Verification required (user only)",
+        "user-and-model": "Verification required (user and models)"
       }
     }
   },
@@ -86,7 +93,13 @@
     "api_browser": "API browser (root schema)",
     "debug": "Debug",
     "pools": {
-      "name": "Pool"
+      "name": "Pool",
+      "role": "Role",
+      "roles": {
+        "GROUP_MANAGER": "Group manager",
+        "LENDING_MANAGER": "Lending manager",
+        "INVENTORY_MANAGER": "Inventory manager"
+      }
     }
   },
   "orders": {
@@ -94,9 +107,6 @@
       "start-date": "From",
       "end-date": "To",
       "all-states": "All",
-      "verification-all": "Verification (all)",
-      "to-be-verified": "Verification required",
-      "not-to-be-verified": "No verification required",
       "reset": "Reset filters"
     },
     "state": {
@@ -210,6 +220,7 @@
       "available": "Available",
       "available-in-period": "Available in the period",
       "difference": "Difference",
+      "no-overbooking": "Insufficient availability",
       "pre-existing-overbooking": "Pre-existing overbooking",
       "available-in-other-groups": "Additionally available in other groups",
       "borrowable": "Total borrowable: {{quantity}}",
@@ -225,10 +236,7 @@
     "filters": {
       "start-date": "From",
       "end-date": "To",
-      "all-states": "All",
-      "verification-all": "Verification (all)",
-      "to-be-verified": "Verification required",
-      "not-to-be-verified": "No verification required"
+      "all-states": "All"
     },
     "state": {
       "open": "Signed",
@@ -259,17 +267,11 @@
       "start-date": "From",
       "end-date": "To",
       "all-visits": "All visits",
-      "verification-all": "Verification (all)",
       "reset": "Reset filters"
     },
     "type": {
       "hand-over": "Hand over",
       "take-back": "Take back"
-    },
-    "verification": {
-      "none": "No verification required",
-      "user": "User",
-      "user-and-model": "User and model"
     },
     "table": {
       "name": "Name",

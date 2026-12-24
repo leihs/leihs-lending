@@ -379,23 +379,31 @@ feature "Visits list" do
     expect(page).to have_content("Bruno Useronly")
     expect(page).to have_content("Clara Usermodel")
 
+    # no filter shows all levels ticked
     find("[name='verification']").click
-    find("[data-test-id='USER']").click
+    find("[data-test-id='NONE_REQUIRED']").click
+    find("[data-test-id='USER_AND_MODEL']").click
     expect(page).not_to have_content("Anna Noverify")
     expect(page).to have_content("Bruno Useronly")
     expect(page).not_to have_content("Clara Usermodel")
 
-    find("[name='verification']").click
     find("[data-test-id='USER_AND_MODEL']").click
+    find("[data-test-id='USER']").click
     expect(page).not_to have_content("Anna Noverify")
     expect(page).not_to have_content("Bruno Useronly")
     expect(page).to have_content("Clara Usermodel")
 
-    find("[name='verification']").click
     find("[data-test-id='NONE_REQUIRED']").click
+    find("[data-test-id='USER_AND_MODEL']").click
     expect(page).to have_content("Anna Noverify")
     expect(page).not_to have_content("Bruno Useronly")
     expect(page).not_to have_content("Clara Usermodel")
+
+    # unticking the last level shows all again
+    find("[data-test-id='NONE_REQUIRED']").click
+    expect(page).to have_content("Anna Noverify")
+    expect(page).to have_content("Bruno Useronly")
+    expect(page).to have_content("Clara Usermodel")
   end
 
   scenario "filters visits by date range" do
@@ -450,7 +458,7 @@ feature "Visits list" do
     # reset clears the filter
     find("[data-test-id='reset-filters-button']").click
 
-    expect(find("input[name='term']").value).to eq("")
+    expect(page).to have_field("term", with: "")
     expect(page).to have_content("Zoltan Uniquesson")
     expect(page).to have_content("Juergen Ohnegleichen")
   end

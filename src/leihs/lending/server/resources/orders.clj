@@ -11,25 +11,15 @@
    [leihs.core.mails :refer [log-mail-failure]]
    [leihs.core.time-zone :as tz]
    [leihs.lending.server.mails :as mails]
+   [leihs.lending.server.middlewares.authorize :refer [lending-manager?]]
+   [leihs.lending.server.resources.entitlement-groups.verification :as verification]
    [leihs.lending.server.resources.reservations :as res]
+   [leihs.lending.server.resources.shared.term-filter :as term-filter]
    [next.jdbc :refer [execute!] :as jdbc]
    [next.jdbc.sql :refer [query] :rename {query jdbc-query}]))
 
-(def to-be-verified-sqlmap
-  "Whether the order holds a reservation of a model its user is only entitled to
-  through a group requiring verification. Correlates on `orders.id`, so it fits
-  any query selecting from `orders`."
-  [[:exists
-    (-> (sql/select 1)
-        (sql/from [:reservations :r])
-        (sql/join [:entitlements :e] [:= :e.model_id :r.model_id])
-        (sql/join [:entitlement_groups :eg] [:= :e.entitlement_group_id :eg.id])
-        (sql/join [:entitlement_groups_users :egu] [:= :eg.id :egu.entitlement_group_id])
-        (sql/where [:= :r.order_id :orders.id])
-        (sql/where [:= :eg.is_verification_required true])
-        (sql/where [:= :egu.user_id :r.user_id])
-        (sql/where [:= :eg.inventory_pool_id :r.inventory_pool_id]))]
-   :to_be_verified])
+(def to-be-verified-expr
+  (verification/user-and-model-expr [:= :r.order_id :orders.id]))
 
 (defn base-sqlmap [pool-id]
   (-> (sql/select :orders.id
@@ -52,7 +42,7 @@
                        (sql/where [:= :reservations.order_id :orders.id]))
                    :end_date]
                   [[:over [[:count :*] {}]] :total_count]
-                  to-be-verified-sqlmap)
+                  [to-be-verified-expr :to_be_verified])
       (sql/from :orders)
       (sql/join [:users :u] [:= :u.id :orders.user_id])
       (sql/where [:= :orders.inventory_pool_id pool-id])
@@ -66,49 +56,30 @@
                     [:orders.user_id :asc]
                     [:orders.created_at :desc])))
 
-(defn verifiable-orders-cte [pool-id]
-  (-> (sql/select :r.order_id)
-      (sql/from [:reservations :r])
-      (sql/join [:orders :o] [:= :o.id :r.order_id])
-      (sql/join [:entitlements :e] [:= :e.model_id :r.model_id])
-      (sql/join [:entitlement_groups :eg] [:= :e.entitlement_group_id :eg.id])
-      (sql/join [:entitlement_groups_users :egu] [:= :eg.id :egu.entitlement_group_id])
-      (sql/where [:= :o.inventory_pool_id pool-id])
-      (sql/where [:= :eg.is_verification_required true])
-      (sql/where [:= :egu.user_id :r.user_id])
-      (sql/where [:= :eg.inventory_pool_id :r.inventory_pool_id])))
-
-(defn apply-filters [sqlmap {:keys [states start-date end-date term to-be-verified]}]
-  (cond-> sqlmap
+(defn apply-filters
+  [sqlmap pool-id {:keys [states start-date end-date term verification lending-manager?]}]
+  (cond-> (verification/where-levels
+           sqlmap verification lending-manager?
+           (verification/user-cond pool-id :orders.user_id)
+           (verification/user-and-model-cond pool-id :orders.id :r.order_id))
     (seq states) (sql/where [:in :orders.state (map (comp str/lower-case name) states)])
     start-date (sql/where [:>= :orders.created_at start-date])
     end-date (sql/where [:< :orders.created_at (.plusDays end-date 1)])
-    (seq term) (sql/where [:or
-                           [:ilike :u.firstname (str "%" term "%")]
-                           [:ilike :u.lastname (str "%" term "%")]
-                           [:ilike :u.login (str "%" term "%")]
-                           [:ilike :u.badge_id (str "%" term "%")]
-                           [:ilike :orders.purpose (str "%" term "%")]])
-    (true? to-be-verified)
-    (sql/where [:in :orders.id
-                (-> (sql/select :order_id) (sql/from :verifiable_orders))])
-    (false? to-be-verified)
-    (sql/where [:not-in
-                :orders.id
-                (-> (sql/select :order_id) (sql/from :verifiable_orders))])))
+    term (term-filter/where-words
+          [:u.firstname :u.lastname :u.login :u.badge_id :orders.purpose]
+          term)))
 
 (defn get-multiple
-  [{{tx :tx pool-id :pool-id} :request}
-   {:keys [states start-date end-date term to-be-verified page per-page]}
+  [{{tx :tx pool-id :pool-id user :authenticated-entity} :request}
+   {:keys [states start-date end-date term verification page per-page]}
    _]
-  (let [rows (-> (cond-> (base-sqlmap pool-id)
-                   (some? to-be-verified)
-                   (sql/with [:verifiable_orders (verifiable-orders-cte pool-id)]))
-                 (apply-filters {:states states
-                                 :start-date start-date
-                                 :end-date end-date
-                                 :term term
-                                 :to-be-verified to-be-verified})
+  (let [rows (-> (base-sqlmap pool-id)
+                 (apply-filters pool-id {:states states
+                                         :start-date start-date
+                                         :end-date end-date
+                                         :term term
+                                         :verification verification
+                                         :lending-manager? (lending-manager? pool-id user)})
                  (sql/limit (or per-page 10))
                  (sql/offset (* (dec (or page 1)) (or per-page 10)))
                  sql-format
@@ -127,7 +98,7 @@
                   :orders.reject_reason
                   :orders.created_at
                   :orders.updated_at
-                  to-be-verified-sqlmap)
+                  [to-be-verified-expr :to_be_verified])
       (sql/from :orders)
       (sql/where [:= :orders.id id])
       (sql/where [:= :orders.inventory_pool_id pool-id])
@@ -330,7 +301,9 @@
   (get-by-id tx pool-id id))
 
 (defn approve!
-  [{{tx :tx pool-id :pool-id} :request} {:keys [id force comment]} _]
+  [{{tx :tx pool-id :pool-id user :authenticated-entity} :request} {:keys [id force comment]} _]
+  (when (and force (not (lending-manager? pool-id user)))
+    (throw (ex-info "Only lending managers may force approval" {:status 403})))
   (assert-submitted! tx pool-id id)
   (when (all-reservations-expired? tx id)
     (throw (ex-info "All reservations have already ended" {:status 422})))

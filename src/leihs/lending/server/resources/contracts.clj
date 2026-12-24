@@ -3,25 +3,13 @@
    [clojure.string :as str]
    [honey.sql :refer [format] :rename {format sql-format}]
    [honey.sql.helpers :as sql]
+   [leihs.lending.server.middlewares.authorize :refer [lending-manager?]]
+   [leihs.lending.server.resources.entitlement-groups.verification :as verification]
+   [leihs.lending.server.resources.shared.term-filter :as term-filter]
    [next.jdbc.sql :refer [query] :rename {query jdbc-query}]))
 
-(defn contracts-to-be-verified-cte [pool-id]
-  (-> (sql/select :r.contract_id)
-      (sql/from [:reservations :r])
-      (sql/join [:contracts :c] [:= :c.id :r.contract_id])
-      (sql/join [:entitlements :e] [:= :e.model_id :r.model_id])
-      (sql/join [:entitlement_groups :eg] [:= :e.entitlement_group_id :eg.id])
-      (sql/join [:entitlement_groups_users :egu] [:= :eg.id :egu.entitlement_group_id])
-      (sql/where [:= :c.inventory_pool_id pool-id])
-      (sql/where [:= :eg.is_verification_required true])
-      (sql/where [:= :egu.user_id :r.user_id])
-      (sql/where [:= :eg.inventory_pool_id :r.inventory_pool_id])))
-
 (def to-be-verified-expr
-  [:exists
-   (-> (sql/select 1)
-       (sql/from :contracts_to_be_verified)
-       (sql/where [:= :contracts_to_be_verified.contract_id :contracts.id]))])
+  (verification/user-and-model-expr [:= :r.contract_id :contracts.id]))
 
 (def quantity-expr
   {:select [[[:coalesce [:sum :r.quantity] 0]]]
@@ -34,8 +22,7 @@
    :where [:= :r.contract_id :contracts.id]})
 
 (defn base-sqlmap [pool-id]
-  (-> (sql/with [:contracts_to_be_verified (contracts-to-be-verified-cte pool-id)])
-      (sql/select :contracts.id
+  (-> (sql/select :contracts.id
                   :contracts.compact_id
                   :contracts.note
                   :contracts.purpose
@@ -52,39 +39,54 @@
       (sql/where [:= :contracts.inventory_pool_id pool-id])
       (sql/order-by [:contracts.created_at :desc] [:contracts.id :asc])))
 
-(defn- word-match
-  "Matches one search word against the contract, its reservations' users,
-  delegated users, models, options, items and orders (as legacy)."
-  [word]
-  (let [pattern (str "%" word "%")
-        reservation-cols [:users.login :users.firstname :users.lastname :users.badge_id
-                          :du.login :du.firstname :du.lastname :du.badge_id
-                          :models.manufacturer :models.product :models.version
-                          :options.product :options.version
-                          :items.inventory_code
-                          :orders.purpose]]
-    [:or
-     [:ilike :contracts.compact_id pattern]
-     [:ilike :contracts.purpose pattern]
-     [:ilike :contracts.note pattern]
-     [:exists
-      (-> (sql/select 1)
-          (sql/from :reservations)
-          (sql/join :users [:= :users.id :reservations.user_id])
-          (sql/left-join [:users :du] [:= :du.id :reservations.delegated_user_id]
-                         :orders [:= :orders.id :reservations.order_id]
-                         :options [:= :options.id :reservations.option_id]
-                         :models [:= :models.id :reservations.model_id]
-                         :items [:= :items.id :reservations.item_id])
-          (sql/where [:= :reservations.contract_id :contracts.id]
-                     (into [:or] (map (fn [col] [:ilike col pattern])) reservation-cols)))]]))
+(defn- ids-matching [table cols word]
+  (-> (sql/select :id)
+      (sql/from table)
+      (sql/where (term-filter/word-in-any cols word))))
 
-(defn apply-filters [sqlmap {:keys [state term to-be-verified start-date end-date]}]
-  (let [words (some->> term (re-seq #"\S+"))]
-    (cond-> sqlmap
+(defn- ids-matching-word
+  "Ids of the pool's contracts matching one search word by the contract, its
+  reservations' users, delegated users, models, options, items or orders (as
+  legacy)."
+  [pool-id word]
+  (let [users (ids-matching :users [:login :firstname :lastname :badge_id] word)
+        by-reservation (fn [[fk ids]]
+                         (-> (sql/select :reservations.contract_id)
+                             (sql/from :reservations)
+                             (sql/where [:= :reservations.inventory_pool_id pool-id]
+                                        [:!= :reservations.contract_id nil]
+                                        [:in fk ids])))]
+    {:union-all
+     (into [(-> (ids-matching :contracts [:compact_id :purpose :note] word)
+                (sql/where [:= :inventory_pool_id pool-id]))]
+           (map by-reservation)
+           [[:reservations.user_id users]
+            [:reservations.delegated_user_id users]
+            [:reservations.model_id
+             (ids-matching :models [:manufacturer :product :version] word)]
+            [:reservations.option_id
+             (ids-matching :options [:product :version] word)]
+            [:reservations.item_id
+             (ids-matching :items [:inventory_code] word)]
+            [:reservations.order_id
+             (ids-matching :orders [:purpose] word)]])}))
+
+(defn- words-cond
+  "Whether the contract matches every one of `words`."
+  [pool-id words]
+  [:in :contracts.id
+   {:intersect (for [word words]
+                 {:nest (ids-matching-word pool-id word)})}])
+
+(defn apply-filters
+  [sqlmap pool-id {:keys [state term verification start-date end-date lending-manager?]}]
+  (let [words (term-filter/words term)]
+    (cond-> (verification/where-levels
+             sqlmap verification lending-manager?
+             (verification/user-cond pool-id :contracts.user_id)
+             (verification/user-and-model-cond pool-id :contracts.id :r.contract_id))
       state (sql/where [:= :contracts.state (str/lower-case (name state))])
-      (seq words) (as-> m (reduce #(sql/where %1 (word-match %2)) m words))
-      (some? to-be-verified) (sql/where [:= to-be-verified-expr to-be-verified])
+      (seq words) (sql/where (words-cond pool-id words))
       start-date (sql/where [:>= :contracts.created_at start-date])
       end-date (sql/where [:< :contracts.created_at (.plusDays end-date 1)]))))
 
@@ -104,12 +106,13 @@
       (throw (ex-info "Contract not found" {:status 404}))))
 
 (defn get-multiple
-  [{{tx :tx pool-id :pool-id} :request}
-   {:keys [state term to-be-verified start-date end-date page per-page]}
+  [{{tx :tx pool-id :pool-id user :authenticated-entity} :request}
+   {:keys [state term verification start-date end-date page per-page]}
    _]
   (let [rows (-> (base-sqlmap pool-id)
-                 (apply-filters {:state state :term term :to-be-verified to-be-verified
-                                 :start-date start-date :end-date end-date})
+                 (apply-filters pool-id {:state state :term term :verification verification
+                                         :start-date start-date :end-date end-date
+                                         :lending-manager? (lending-manager? pool-id user)})
                  (sql/limit (or per-page 10))
                  (sql/offset (* (dec (or page 1)) (or per-page 10)))
                  sql-format

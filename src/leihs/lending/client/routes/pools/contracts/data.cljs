@@ -1,14 +1,15 @@
 (ns leihs.lending.client.routes.pools.contracts.data
   (:require
    [leihs.lending.client.lib.urql :as urql]
+   [leihs.lending.client.lib.verification :as verification]
    [promesa.core :as p]))
 
 (def list-query
   "query ($state: ContractStateEnum, $startDate: Date,
-                $endDate: Date, $term: String, $toBeVerified: Boolean,
+                $endDate: Date, $term: String, $verification: [VerificationEnum!],
                 $page: Int, $perPage: Int) {
      contracts(state: $state, startDate: $startDate,
-               endDate: $endDate, term: $term, toBeVerified: $toBeVerified,
+               endDate: $endDate, term: $term, verification: $verification,
                page: $page, perPage: $perPage) {
        items {
          id
@@ -66,9 +67,12 @@
 
 (defn list-loader
   "Loader for /lending/:pool-id/contracts — maps the URL search params to
-   `contracts` query variables and returns the contracts plus paging state."
-  [pool-id search-params]
+   `contracts` query variables and returns the contracts plus paging state
+   and the effective verification levels (`default-levels` when the URL has
+   none)."
+  [pool-id search-params default-levels]
   (let [get-param (fn [k] (not-empty (.get search-params k)))
+        levels (verification/selected-levels search-params default-levels)
         page (js/parseInt (or (get-param "page") "1"))
         per-page (js/parseInt (or (get-param "size") "50"))
         variables (cond-> {:page page :perPage per-page}
@@ -76,11 +80,11 @@
                     (get-param "startDate") (assoc :startDate (get-param "startDate"))
                     (get-param "endDate") (assoc :endDate (get-param "endDate"))
                     (get-param "term") (assoc :term (get-param "term"))
-                    (get-param "toBeVerified") (assoc :toBeVerified
-                                                      (= (get-param "toBeVerified") "true")))
+                    (seq levels) (assoc :verification (clj->js levels)))
         client (urql/make-pool-client pool-id)]
     (p/let [data (urql/run-query client list-query variables)]
       {:contracts (get-in data [:contracts :items])
        :page page
        :per-page per-page
+       :verification levels
        :total-count (get-in data [:contracts :totalCount])})))

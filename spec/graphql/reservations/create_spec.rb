@@ -27,13 +27,13 @@ describe "creating reservations" do
     order
   end
 
-  def mutate(name, **args)
+  def mutate(name, as: user, **args)
     args = {userId: user.id, startDate: start_date, endDate: end_date}
       .merge(args)
       .compact
       .map { |k, v| %(#{k}: "#{v}") }
       .join("\n")
-    query(<<~GQL, user.id, pool_id: pool.id)
+    query(<<~GQL, as.id, pool_id: pool.id)
       mutation {
         #{name}(#{args}) {
           id startDate endDate
@@ -186,6 +186,52 @@ describe "creating reservations" do
         m = lendable_model(parent_id: parent.id)
         expect_graphql_error(create_for(m.id), status: 422)
       end
+    end
+  end
+
+  describe "as group manager" do
+    let(:group_manager) { create(:user) }
+    let(:other_user) { create(:user) }
+    before do
+      grant_pool_access(group_manager, pool, role: "group_manager")
+      other_order = create(:order, user: other_user, inventory_pool: pool, state: "approved")
+      create(:reservation,
+        user: other_user,
+        inventory_pool: pool,
+        leihs_model: model,
+        order: other_order,
+        status: "approved",
+        start_date: start_date.to_s,
+        end_date: end_date.to_s)
+    end
+
+    it "fails to add an unavailable model" do
+      order = create_order
+      result = mutate(:createModelReservation, as: group_manager,
+        modelId: model.id, orderId: order.id)
+      expect_graphql_error(result, status: 422)
+      expect(result.dig(:errors, 0, :message)).to eq("Not available")
+    end
+
+    it "fails to add an unavailable model by inventory code" do
+      order = create_order
+      result = mutate(:createReservationByInventoryCode, as: group_manager,
+        inventoryCode: Item.where(model_id: model.id).first.inventory_code, orderId: order.id)
+      expect_graphql_error(result, status: 422)
+      expect(result.dig(:errors, 0, :message)).to eq("Not available")
+    end
+
+    it "adds an available model" do
+      order = create_order
+      result = mutate(:createModelReservation, as: group_manager,
+        modelId: lendable_model.id, orderId: order.id)
+      expect(result[:errors]).to be_nil
+    end
+
+    it "lets a lending manager overbook" do
+      order = create_order
+      result = mutate(:createModelReservation, modelId: model.id, orderId: order.id)
+      expect(result[:errors]).to be_nil
     end
   end
 

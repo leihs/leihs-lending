@@ -64,6 +64,12 @@ describe "pool-scoped authorization" do
       expect(resp.status).to eq(200)
     end
 
+    it "allows group_manager" do
+      grant(user, pool, "group_manager")
+      resp = graphql_request(user.id, pool.id)
+      expect(resp.status).to eq(200)
+    end
+
     it "returns 403 when customer role" do
       grant(user, pool, "customer")
       resp = graphql_request(user.id, pool.id)
@@ -87,6 +93,12 @@ describe "pool-scoped authorization" do
 
     it "allows lending_manager" do
       grant(user, pool, "lending_manager")
+      resp = graphiql_request(user.id, pool.id)
+      expect(resp.status).to eq(200)
+    end
+
+    it "allows group_manager" do
+      grant(user, pool, "group_manager")
       resp = graphiql_request(user.id, pool.id)
       expect(resp.status).to eq(200)
     end

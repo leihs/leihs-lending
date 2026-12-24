@@ -3,12 +3,26 @@
    [leihs.core.graphql.helpers :refer [error-as-graphql-object]]
    [leihs.core.user.permissions :as permissions]))
 
-(def AUTHORIZED-ROLES #{"lending_manager" "inventory_manager"})
+(def LENDING-MANAGER-ROLES #{"lending_manager" "inventory_manager"})
 
-(defn- authorized? [{:keys [pool-id authenticated-entity]}]
-  (->> (:access-rights authenticated-entity)
-       (some #(and (= (:inventory_pool_id %) pool-id)
-                   (AUTHORIZED-ROLES (:role %))))))
+(defn pool-role
+  "The caller's highest role in the pool, nil if none."
+  [pool-id {:keys [access-rights]}]
+  (some #(when (= (:inventory_pool_id %) pool-id) (:role %))
+        access-rights))
+
+(defn lending-manager?
+  "Whether the caller is lending manager or above in the pool."
+  [pool-id authenticated-entity]
+  (contains? LENDING-MANAGER-ROLES (pool-role pool-id authenticated-entity)))
+
+(defn wrap-resolver-lending-manager
+  "Wraps a resolver to throw 403 unless the caller is lending manager or above."
+  [resolver]
+  (fn [{{:keys [pool-id authenticated-entity]} :request :as context} args value]
+    (when-not (lending-manager? pool-id authenticated-entity)
+      (throw (ex-info "Not authorized" {:status 403})))
+    (resolver context args value)))
 
 (defn- deny [request]
   (let [fmt (get-in request [:reitit.core/match :data :authorize/format])]
@@ -16,14 +30,8 @@
       {:status 403 :body (error-as-graphql-object "FORBIDDEN" "Not authorized")}
       {:status 403 :headers {"Content-Type" "text/plain"} :body "Forbidden"})))
 
-(defn wrap [handler]
-  (fn [request]
-    (if (authorized? request)
-      (handler request)
-      (deny request))))
-
-(defn wrap-any-manager
-  "Like `wrap`, but also admits group managers."
+(defn wrap
+  "Admits group managers and above in the request's pool."
   [handler]
   (fn [{:keys [pool-id authenticated-entity] :as request}]
     (if (permissions/manager-in-pool? pool-id authenticated-entity)

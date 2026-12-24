@@ -146,6 +146,37 @@ describe "approveOrder" do
       result = approve_order(order.id, user.id, force: true)
       expect_graphql_result(result, {approveOrder: {id: order.id.to_s, state: "APPROVED"}})
     end
+
+    context "as group manager" do
+      let(:group_manager) { create(:user) }
+
+      before { grant_pool_access(group_manager, pool, role: "group_manager") }
+
+      it "is denied force: true" do
+        order = create_order
+        result = approve_order(order.id, group_manager.id, force: true)
+        expect_graphql_error(result, status: 403)
+        expect(order.reload.state).to eq("submitted")
+      end
+
+      it "fails without force" do
+        order = create_order
+        result = approve_order(order.id, group_manager.id)
+        expect_graphql_error(result, status: 422)
+      end
+    end
+  end
+
+  context "as group manager" do
+    let(:group_manager) { create(:user) }
+
+    before { grant_pool_access(group_manager, pool, role: "group_manager") }
+
+    it "approves an approvable order" do
+      order = create_order
+      result = approve_order(order.id, group_manager.id)
+      expect_graphql_result(result, {approveOrder: {id: order.id.to_s, state: "APPROVED"}})
+    end
   end
 
   context "when pool is closed on reservation dates" do

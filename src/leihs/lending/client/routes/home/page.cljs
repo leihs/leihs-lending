@@ -23,7 +23,9 @@
                    ($ TableHeader
                       ($ TableRow {:class-name "hover:bg-transparent"}
                          ($ TableHead {:class-name "text-muted-foreground"}
-                            (t "root.pools.name"))))
+                            (t "root.pools.name"))
+                         ($ TableHead {:class-name "text-muted-foreground"}
+                            (t "root.pools.role"))))
 
                    ($ TableBody
                       (for [pool pools]
@@ -34,7 +36,9 @@
                               ($ Typo {:variant "link"}
                                  ($ Link {:class-name "underline"
                                           :to (str (:id pool))}
-                                    (:name pool))))))))))
+                                    (:name pool))))
+                           ($ TableCell {:data-test-id "pool-role"}
+                              (t (str "root.pools.roles." (:role pool))))))))))
 
           ($ CardFooter {:class-name "py-3 px-6 border-t-[1px] bg-muted/50 flex items-center justify-end gap-6"}
              ($ Typo {:variant "link"}

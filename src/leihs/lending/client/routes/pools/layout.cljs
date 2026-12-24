@@ -9,6 +9,7 @@
                            useRouteLoaderData generatePath]]
    [clojure.string :refer [split]]
    [leihs.core.core :refer [detect]]
+   [leihs.lending.client.lib.roles :refer [group-manager?]]
    [uix.core :as uix :refer [$ defui]]))
 
 (defui layout []
@@ -20,6 +21,7 @@
         available-pools (-> root-data :currentUser :availablePools)
         current-pool (detect #(= pool-id (:id %)) available-pools)
         pool-name (:name current-pool)
+        role (:role current-pool)
         base (str "/lending/" pool-id "/")
         ;; /lending/<pool-id>/<route-name>[/...]
         route-name (-> (.-pathname location) (split #"/") (nth 3 nil))]
@@ -50,15 +52,17 @@
        ($ Tabs {:value route-name}
           ($ :div {:className "flex w-full mb-2"}
              ($ TabsList
-                ($ TabsTrigger {:value "daily" :asChild true}
-                   ($ Link {:to (str base "daily") :viewTransition true}
-                      (t "pools.tabs.daily")))
+                (when-not (group-manager? role)
+                  ($ TabsTrigger {:value "daily" :asChild true}
+                     ($ Link {:to (str base "daily") :viewTransition true}
+                        (t "pools.tabs.daily"))))
                 ($ TabsTrigger {:value "orders" :asChild true}
                    ($ Link {:to (str base "orders") :viewTransition true}
                       (t "pools.tabs.orders")))
-                ($ TabsTrigger {:value "visits" :asChild true}
-                   ($ Link {:to (str base "visits") :viewTransition true}
-                      (t "pools.tabs.visits")))
+                (when-not (group-manager? role)
+                  ($ TabsTrigger {:value "visits" :asChild true}
+                     ($ Link {:to (str base "visits") :viewTransition true}
+                        (t "pools.tabs.visits"))))
                 ($ TabsTrigger {:value "contracts" :asChild true}
                    ($ Link {:to (str base "contracts") :viewTransition true}
                       (t "pools.tabs.contracts")))))

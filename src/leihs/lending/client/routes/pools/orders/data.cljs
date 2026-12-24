@@ -2,14 +2,15 @@
   (:require
    [clojure.string :refer [split]]
    [leihs.lending.client.lib.urql :as urql]
+   [leihs.lending.client.lib.verification :as verification]
    [promesa.core :as p]))
 
 (def list-query
   "query ($states: [OrderStateEnum!], $startDate: Date,
-                $endDate: Date, $term: String, $toBeVerified: Boolean,
+                $endDate: Date, $term: String, $verification: [VerificationEnum!],
                 $page: Int, $perPage: Int) {
      orders(states: $states, startDate: $startDate,
-            endDate: $endDate, term: $term, toBeVerified: $toBeVerified,
+            endDate: $endDate, term: $term, verification: $verification,
             page: $page, perPage: $perPage) {
        items {
           id
@@ -75,9 +76,11 @@
    the URL search params, maps them to `orders` query variables, and runs the
    query against the pool-scoped endpoint. Returns the orders plus the paging
    state (including the backend-provided total) so the page can render the
-   pager."
-  [pool-id search-params]
+   pager, and the effective verification levels (`default-levels` when the
+   URL has none)."
+  [pool-id search-params default-levels]
   (let [get-param (fn [k] (not-empty (.get search-params k)))
+        levels (verification/selected-levels search-params default-levels)
         page (js/parseInt (or (get-param "page") "1"))
         per-page (js/parseInt (or (get-param "size") "50"))
         states (when-let [s (get-param "states")]
@@ -87,8 +90,7 @@
                     (get-param "startDate") (assoc :startDate (get-param "startDate"))
                     (get-param "endDate") (assoc :endDate (get-param "endDate"))
                     (get-param "term") (assoc :term (get-param "term"))
-                    (get-param "toBeVerified") (assoc :toBeVerified
-                                                      (= (get-param "toBeVerified") "true")))
+                    (seq levels) (assoc :verification (clj->js levels)))
         client (urql/make-pool-client pool-id)]
     (p/let [data (urql/run-query client list-query variables)
             orders (get-in data [:orders :items])
@@ -96,6 +98,7 @@
       {:orders orders
        :page page
        :per-page per-page
+       :verification levels
        :total-count total-count})))
 
 (def reject-mutation

@@ -50,7 +50,7 @@ describe "currentUser" do
   describe "availablePools" do
     let(:pool2) { create(:inventory_pool) }
 
-    let(:available_pools_query) { "{ currentUser { availablePools { id name } } }" }
+    let(:available_pools_query) { "{ currentUser { availablePools { id name role } } }" }
 
     context "lending_manager via direct access right" do
       before { grant_pool_access(user, pool2, role: "lending_manager") }
@@ -58,7 +58,7 @@ describe "currentUser" do
       it "returns the pool" do
         result = query(available_pools_query, user.id)
         expect(result.dig(:data, :currentUser, :availablePools))
-          .to include(id: pool2.id.to_s, name: pool2.name)
+          .to include(id: pool2.id.to_s, name: pool2.name, role: "LENDING_MANAGER")
       end
     end
 
@@ -68,7 +68,7 @@ describe "currentUser" do
       it "returns the pool" do
         result = query(available_pools_query, user.id)
         expect(result.dig(:data, :currentUser, :availablePools))
-          .to include(id: pool2.id.to_s, name: pool2.name)
+          .to include(id: pool2.id.to_s, name: pool2.name, role: "GROUP_MANAGER")
       end
     end
 
@@ -78,7 +78,24 @@ describe "currentUser" do
       it "returns the pool" do
         result = query(available_pools_query, user.id)
         expect(result.dig(:data, :currentUser, :availablePools))
-          .to include(id: pool2.id.to_s, name: pool2.name)
+          .to include(id: pool2.id.to_s, name: pool2.name, role: "INVENTORY_MANAGER")
+      end
+    end
+
+    context "group_manager directly and lending_manager via group" do
+      before do
+        grant_pool_access(user, pool2, role: "group_manager")
+        group_id = database[:groups].insert(name: "Lenders #{SecureRandom.hex(4)}")
+        database[:groups_users].insert(group_id: group_id, user_id: user.id)
+        database[:group_access_rights].insert(
+          group_id: group_id, inventory_pool_id: pool2.id, role: "lending_manager"
+        )
+      end
+
+      it "returns the highest role" do
+        result = query(available_pools_query, user.id)
+        expect(result.dig(:data, :currentUser, :availablePools))
+          .to include(id: pool2.id.to_s, name: pool2.name, role: "LENDING_MANAGER")
       end
     end
   end
