@@ -47,6 +47,18 @@ clojure -M:cljfmt check
 bin/rblint
 ```
 
+## Pre-review
+
+Before requesting human review on a PR, run in Claude Code:
+
+```
+/pre-review [low|medium|high|xhigh|max] [security]
+```
+
+Effort defaults to `medium`. `security` also runs `/security-review`.
+
+Runs repo path rules and `/code-review` (`REVIEW.md` rules applied); prints a local report. Review-only rules live in `REVIEW.md`.
+
 ## Backend Guidelines
 
 ### Project layout
