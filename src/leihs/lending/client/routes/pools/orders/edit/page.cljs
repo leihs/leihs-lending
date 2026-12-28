@@ -228,10 +228,9 @@
                         :set-open! set-reject-open!
                         :use-items data/use-items
                         :on-success back!})
-       ($ ApproveDialog {:order (assoc order :endDate (last (sort (keep :endDate lines))))
+       ($ ApproveDialog {:order order
                          :open? approve-open?
                          :set-open! set-approve-open!
-                         :use-items data/use-items
                          :failed? approve-failed?
                          :on-success back!})
        ($ CalendarDialog {:order order

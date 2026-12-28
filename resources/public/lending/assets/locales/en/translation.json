@@ -137,10 +137,17 @@
       "hand-over": "Hand over"
     },
     "approve-success": "Order approved",
-    "approve-error": "This order is not approvable because some reserved models are not available.",
-    "approve-expired-error": "This order is not approvable because all reservations have already ended.",
+    "approve-blockers": {
+      "NOT_SUBMITTED": "This order is not approvable because it is no longer pending.",
+      "EXPIRED": "This order is not approvable because all reservations have already ended.",
+      "confirm-force": "Do you really want to approve this order?",
+      "not-approvable": "This order cannot be approved.",
+      "SUSPENDED_USER": "User is suspended",
+      "SUSPENDED_DELEGATED_USER": "Contact person is suspended",
+      "POOL_CLOSED": "The inventory pool is closed on the start or end date",
+      "UNAVAILABLE": "Some reserved models are not available"
+    },
     "approve-failed-dialog": {
-      "title": "Approval failed",
       "edit-order": "Edit order",
       "comment": "Write a comment. The comment will be part of the confirmation e-mail.",
       "force-approve": "Approve anyway"

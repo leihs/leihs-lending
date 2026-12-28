@@ -328,21 +328,56 @@
   environment_variables:
     FEATURE_NAME: "Approve order 05"
     FEATURE: './spec/features/orders/approve_spec.rb[1:5]'
-'./spec/features/orders/approve_spec.rb[1:6:1]':
+'./spec/features/orders/approve_spec.rb[1:6]':
+  name: "Approve order 06"
+  environment_variables:
+    FEATURE_NAME: "Approve order 06"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:6]'
+'./spec/features/orders/approve_spec.rb[1:7]':
+  name: "Approve order 07"
+  environment_variables:
+    FEATURE_NAME: "Approve order 07"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:7]'
+'./spec/features/orders/approve_spec.rb[1:8]':
+  name: "Approve order 08"
+  environment_variables:
+    FEATURE_NAME: "Approve order 08"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:8]'
+'./spec/features/orders/approve_spec.rb[1:9]':
+  name: "Approve order 09"
+  environment_variables:
+    FEATURE_NAME: "Approve order 09"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:9]'
+'./spec/features/orders/approve_spec.rb[1:10:1]':
+  name: "Approve order approving with comment on the edit page 01"
+  environment_variables:
+    FEATURE_NAME: "Approve order approving with comment on the edit page 01"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:10:1]'
+'./spec/features/orders/approve_spec.rb[1:10:2]':
+  name: "Approve order approving with comment on the edit page 02"
+  environment_variables:
+    FEATURE_NAME: "Approve order approving with comment on the edit page 02"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:10:2]'
+'./spec/features/orders/approve_spec.rb[1:11:1]':
+  name: "Approve order as group manager 01"
+  environment_variables:
+    FEATURE_NAME: "Approve order as group manager 01"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:11:1]'
+'./spec/features/orders/approve_spec.rb[1:12:1]':
   name: "Approve order with reservations in the past 01"
   environment_variables:
     FEATURE_NAME: "Approve order with reservations in the past 01"
-    FEATURE: './spec/features/orders/approve_spec.rb[1:6:1]'
-'./spec/features/orders/approve_spec.rb[1:6:2]':
+    FEATURE: './spec/features/orders/approve_spec.rb[1:12:1]'
+'./spec/features/orders/approve_spec.rb[1:12:2]':
   name: "Approve order with reservations in the past 02"
   environment_variables:
     FEATURE_NAME: "Approve order with reservations in the past 02"
-    FEATURE: './spec/features/orders/approve_spec.rb[1:6:2]'
-'./spec/features/orders/approve_spec.rb[1:6:3]':
+    FEATURE: './spec/features/orders/approve_spec.rb[1:12:2]'
+'./spec/features/orders/approve_spec.rb[1:12:3]':
   name: "Approve order with reservations in the past 03"
   environment_variables:
     FEATURE_NAME: "Approve order with reservations in the past 03"
-    FEATURE: './spec/features/orders/approve_spec.rb[1:6:3]'
+    FEATURE: './spec/features/orders/approve_spec.rb[1:12:3]'
 './spec/features/orders/catalog_spec.rb[1:1]':
   name: "Order catalog dialog 01"
   environment_variables:

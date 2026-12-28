@@ -160,7 +160,6 @@
                   ($ ApproveDialog {:order order
                                     :open? approve-failed-open?
                                     :set-open! set-approve-failed-open!
-                                    :use-items use-items
                                     :failed? true
                                     :edit-url edit-url}))
 

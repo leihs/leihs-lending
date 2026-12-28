@@ -137,10 +137,17 @@
       "hand-over": "Aushändigen"
     },
     "approve-success": "Bestellung genehmigt",
-    "approve-error": "Die Bestellung kann nicht genehmigt werden, weil einige reservierte Modelle nicht verfügbar sind.",
-    "approve-expired-error": "Die Bestellung kann nicht genehmigt werden, weil alle Reservationen bereits abgelaufen sind.",
+    "approve-blockers": {
+      "NOT_SUBMITTED": "Die Bestellung kann nicht genehmigt werden, weil sie nicht mehr offen ist.",
+      "EXPIRED": "Die Bestellung kann nicht genehmigt werden, weil alle Reservationen bereits abgelaufen sind.",
+      "confirm-force": "Soll die Bestellung wirklich genehmigt werden?",
+      "not-approvable": "Die Bestellung kann nicht genehmigt werden.",
+      "SUSPENDED_USER": "Benutzer:in ist gesperrt",
+      "SUSPENDED_DELEGATED_USER": "Kontaktperson ist gesperrt",
+      "POOL_CLOSED": "Der Gerätepark ist am Start- oder Enddatum geschlossen",
+      "UNAVAILABLE": "Einige reservierte Modelle sind nicht verfügbar"
+    },
     "approve-failed-dialog": {
-      "title": "Genehmigung fehlgeschlagen",
       "edit-order": "Bestellung editieren",
       "comment": "Schreiben Sie einen Kommentar. Der Kommentar wird Teil des Bestätigungs-E-Mails",
       "force-approve": "Trotzdem genehmigen"

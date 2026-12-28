@@ -71,6 +71,32 @@
   (-> (urql/use-lazy-query items-query {:id order-id} enabled?)
       (update :data #(-> % :order :reservations))))
 
+(def approval-query
+  "query ($id: UUID!) {
+     order(id: $id) {
+       approvalBlockers
+       reservations {
+         id
+         quantity
+         startDate
+         endDate
+         model { name }
+         option { name }
+       }
+     }
+   }")
+
+(defn use-approval
+  "Loads what the approve dialog shows: the conditions blocking the order's
+   approval (`:blockers`) and its reservations (`:items`). Bypasses the cache
+   as the blockers depend on other orders too."
+  [order-id enabled?]
+  (-> (urql/use-lazy-query approval-query {:id order-id} enabled?
+                           {:requestPolicy "network-only"})
+      (update :data (fn [{:keys [order]}]
+                      {:blockers (set (:approvalBlockers order))
+                       :items (:reservations order)}))))
+
 (defn list-loader
   "Loader for /lending/:pool-id/orders — reads filter/pagination state from
    the URL search params, maps them to `orders` query variables, and runs the
