@@ -9,7 +9,8 @@
   :VisitTypeEnum {:values [:HAND_OVER :TAKE_BACK]}
   :VerificationEnum {:values [:NONE_REQUIRED :USER :USER_AND_MODEL]}
   :ContractStateEnum {:values [:OPEN :CLOSED]}
-  :AvailabilityDateRestrictionEnum {:values [:NON_WORKDAY :HOLIDAY :VISITS_CAPACITY_REACHED]}}
+  :AvailabilityDateRestrictionEnum {:values [:NON_WORKDAY :HOLIDAY :VISITS_CAPACITY_REACHED]}
+  :ApprovalBlockerEnum {:values [:NOT_SUBMITTED :EXPIRED :SUSPENDED_USER :SUSPENDED_DELEGATED_USER :POOL_CLOSED :UNAVAILABLE]}}
 
  :objects
  {:CurrentUser {:fields {:id {:type (non-null :UUID)}
@@ -154,7 +155,10 @@
                    :user {:type (non-null :User) :resolve :user}
                    :delegatedUser {:type :User :resolve :user}
                    :reservations {:type (list (non-null :Reservation)) :resolve :reservations}
-                   :reservationLines {:type (list (non-null :ReservationLine)) :resolve :reservation-lines}}}
+                   :reservationLines {:type (list (non-null :ReservationLine)) :resolve :reservation-lines}
+                   :approvalBlockers {:type (non-null (list (non-null :ApprovalBlockerEnum)))
+                                      :description "Conditions blocking approval; all but NOT_SUBMITTED and EXPIRED can be forced by lending managers."
+                                      :resolve :approval-blockers}}}
   :Contract {:fields {:id {:type (non-null :UUID)}
                       :compactId {:type (non-null String)}
                       :note {:type String}

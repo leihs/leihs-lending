@@ -15,7 +15,8 @@
    [leihs.lending.server.resources.visits :as visits]))
 
 (def resolvers
-  {:availability availability/get-calendar
+  {:approval-blockers orders/approval-blockers
+   :availability availability/get-calendar
    :availability-changes availability/get-multiple
    :borrowable-quantity models/get-borrowable-quantity
    :categories categories/get-multiple

@@ -140,7 +140,9 @@
   (when (not= "SUBMITTED" (:state (get-in-pool tx pool-id id)))
     (throw (ex-info "Order is not in submitted state" {:status 422}))))
 
-(defn- any-suspended? [tx id]
+(defn- suspended-in-order-pool?
+  "Whether a user matching `user-cond` is suspended in the order's pool."
+  [tx id user-cond]
   (-> (sql/select
        [[:exists
          (-> (sql/select 1)
@@ -148,18 +150,24 @@
              (sql/join :orders [:= :orders.inventory_pool_id :suspensions.inventory_pool_id])
              (sql/where [:= :orders.id id])
              (sql/where [:>= :suspensions.suspended_until (tz/today tx)])
-             (sql/where [:or
-                         [:= :suspensions.user_id :orders.user_id]
-                         [:in :suspensions.user_id
-                          (-> (sql/select :reservations.delegated_user_id)
-                              (sql/from :reservations)
-                              (sql/where [:= :reservations.order_id id])
-                              (sql/where [:!= :reservations.delegated_user_id nil]))]]))]
+             (sql/where user-cond))]
         :suspended])
       sql-format
       (->> (jdbc-query tx))
       first
       :suspended))
+
+(defn- user-suspended? [tx id]
+  (suspended-in-order-pool? tx id [:= :suspensions.user_id :orders.user_id]))
+
+(defn- delegated-user-suspended? [tx id]
+  (suspended-in-order-pool?
+   tx id
+   [:in :suspensions.user_id
+    (-> (sql/select :reservations.delegated_user_id)
+        (sql/from :reservations)
+        (sql/where [:= :reservations.order_id id])
+        (sql/where [:!= :reservations.delegated_user_id nil]))]))
 
 (defn reject!
   [{{tx :tx pool-id :pool-id} :request} {:keys [id reason]} _]
@@ -207,6 +215,19 @@
                      [(:id r)])
                     (:quantity r))))
           (res/get-for-open-order tx id))))
+
+(defn approval-blockers
+  "Conditions that block approving the order: `:NOT_SUBMITTED` and
+  `:EXPIRED` always, the others unless forced."
+  [{{tx :tx pool-id :pool-id} :request} _ {:keys [id state]}]
+  (if (= state "SUBMITTED")
+    (cond-> []
+      (all-reservations-expired? tx id) (conj :EXPIRED)
+      (user-suspended? tx id) (conj :SUSPENDED_USER)
+      (delegated-user-suspended? tx id) (conj :SUSPENDED_DELEGATED_USER)
+      (any-pool-closed? tx id) (conj :POOL_CLOSED)
+      (any-unavailable? tx pool-id id) (conj :UNAVAILABLE))
+    [:NOT_SUBMITTED]))
 
 (defn update-purpose!
   [{{tx :tx pool-id :pool-id} :request} {:keys [id purpose]} _]
@@ -307,7 +328,7 @@
   (assert-submitted! tx pool-id id)
   (when (all-reservations-expired? tx id)
     (throw (ex-info "All reservations have already ended" {:status 422})))
-  (when (and (not force) (any-suspended? tx id))
+  (when (and (not force) (or (user-suspended? tx id) (delegated-user-suspended? tx id)))
     (throw (ex-info "A suspended user is associated with this order" {:status 422})))
   (when (and (not force) (any-pool-closed? tx id))
     (throw (ex-info "Pool is closed on reservation start or end date" {:status 422})))
