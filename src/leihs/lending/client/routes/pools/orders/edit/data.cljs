@@ -212,44 +212,26 @@
                                 var-names)))
            :error? (and error? (not fetching?)))))
 
-(defn- update-lines-mutation
-  "One `createModelReservation` per entry of `model-vars` (the variable holding
-   its model), followed by deleting the replaced reservations. Mutation fields
-   run in order, so the order never runs out of reservations in between."
-  [model-var-names model-vars]
-  (str "mutation ($orderId: UUID!, $userId: UUID!, $startDate: Date!,"
-       " $endDate: Date!, $ids: [UUID!]!"
-       (apply str (map #(str ", $" % ": UUID!") model-var-names))
-       ") {\n"
-       (apply str (map-indexed
-                   (fn [i model-var]
-                     (str "  create" i ": createModelReservation(orderId: $orderId,"
-                          " userId: $userId, modelId: $" model-var ","
-                          " startDate: $startDate, endDate: $endDate) { id }\n"))
-                   model-vars))
-       "  deleteReservations(ids: $ids)\n}"))
+(def update-reservations-mutation
+  "mutation ($ids: [UUID!]!, $startDate: Date!, $endDate: Date!,
+             $quantity: Int, $modelId: UUID) {
+     updateReservations(ids: $ids, startDate: $startDate, endDate: $endDate,
+                        quantity: $quantity, modelId: $modelId) {
+       id
+     }
+   }")
 
 (defn update-lines!
-  "Replaces the reservations of the order's `lines` by ones over the new date
-   range — `quantity` per line if given, else the line's own quantity, and of
-   `model-id` if given, else the line's own model. Runs as one request and thus
-   one transaction."
-  [pool-id order lines {:keys [start-date end-date quantity model-id]}]
-  (let [model-of #(or model-id (get-in % [:model :id]))
-        model-ids (vec (distinct (map model-of lines)))
-        var-names (mapv #(str "modelId" %) (range (count model-ids)))
-        var-of (zipmap model-ids var-names)
-        model-vars (for [line lines
-                         _ (range (or quantity (:quantity line)))]
-                     (var-of (model-of line)))]
-    (urql/run-mutation (urql/make-pool-client pool-id)
-                       (update-lines-mutation var-names model-vars)
-                       (merge {:orderId (:id order)
-                               :userId (get-in order [:user :id])
-                               :startDate start-date
-                               :endDate end-date
-                               :ids (vec (mapcat :reservationIds lines))}
-                              (zipmap (map keyword var-names) model-ids)))))
+  "Changes the date range of all reservations of the given `lines`, and if
+   given their total `quantity` (single model only) and their model."
+  [pool-id lines {:keys [start-date end-date quantity model-id]}]
+  (urql/run-mutation (urql/make-pool-client pool-id)
+                     update-reservations-mutation
+                     (cond-> {:ids (vec (mapcat :reservationIds lines))
+                              :startDate start-date
+                              :endDate end-date}
+                       quantity (assoc :quantity quantity)
+                       model-id (assoc :modelId model-id))))
 
 (def model-search-query
   "query ($term: String!, $startDate: Date!, $endDate: Date!, $userId: UUID!) {

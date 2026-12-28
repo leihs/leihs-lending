@@ -191,8 +191,6 @@ feature "Group manager editing an order" do
   end
 
   scenario "moves a line by a day when the only item is reserved by the line itself" do
-    pending "backend GM check still counts the replaced reservations (create before delete)"
-
     create_reservation(camera)
 
     visit_edit_page

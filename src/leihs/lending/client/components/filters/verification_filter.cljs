@@ -22,7 +22,6 @@
   (let [[t] (useTranslation)
         [search-params set-search-params!] (router/useSearchParams)
         [current set-current!] (uix/use-state selected)
-        _ (uix/use-effect #(set-current! selected) [selected])
         selected-set (if (seq current) (set current) (set levels))
         toggle! (fn [level checked?]
                   (let [checked (filter #(if (= % level) checked? (selected-set %))
@@ -43,6 +42,8 @@
                         :else
                         (t "components.filters.verification.count"
                            #js {:count (count selected-set)}))]
+
+    (uix/use-effect #(set-current! selected) [selected])
 
     ($ DropdownMenu
        ($ DropdownMenuTrigger {:as-child true}

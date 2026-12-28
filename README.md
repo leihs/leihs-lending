@@ -151,7 +151,7 @@ Pool-owned tables carry `inventory_pool_id`. Each resolver scopes ids it receive
 
 ### Item terms
 
-- **Lendable** (`items/where-lendable`): the pool is responsible for the item, not retired, not inside a package. What a manager can add or swap to (model search, `createModelReservation`, `swapModel`). Includes unborrowable items, as in legacy.
+- **Lendable** (`items/where-lendable`): the pool is responsible for the item, not retired, not inside a package. What a manager can add or swap to (model search, `createModelReservation`, `updateReservations`). Includes unborrowable items, as in legacy.
 - **Borrowable** (`items/where-borrowable`): lendable and `is_borrowable`. What availability counts (`Model.borrowableQuantity`, the general group in the availability changes).
 
 ### Error handling

@@ -291,10 +291,16 @@
                                             :startDate {:type (non-null :Date)}
                                             :endDate {:type (non-null :Date)}}
                                      :resolve :create-reservation-by-inventory-code}
+  :updateReservations {:type (non-null (list (non-null :Reservation)))
+                       :description "Changes submitted reservations of one order in place. For group managers the result must be available."
+                       :args {:ids {:type (non-null (list (non-null :UUID)))}
+                              :startDate {:type (non-null :Date)}
+                              :endDate {:type (non-null :Date)}
+                              :quantity {:type Int
+                                         :description "New total over all given reservations, which must be of a single model unless modelId is given. Default: unchanged."}
+                              :modelId {:type :UUID
+                                        :description "New model for all given reservations. Default: unchanged."}}
+                       :resolve :update-reservations}
   :deleteReservations {:type (non-null (list (non-null :UUID)))
                        :args {:ids {:type (non-null (list (non-null :UUID)))}}
-                       :resolve :delete-reservations}
-  :swapModel {:type (non-null (list (non-null :Reservation)))
-              :args {:ids {:type (non-null (list (non-null :UUID)))}
-                     :modelId {:type (non-null :UUID)}}
-              :resolve :swap-model}}}
+                       :resolve :delete-reservations}}}

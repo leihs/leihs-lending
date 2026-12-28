@@ -11,5 +11,5 @@
    :create-model-reservation reservations/create-for-model!
    :create-option-reservation reservations/create-for-option!
    :create-reservation-by-inventory-code reservations/create-by-inventory-code!
-   :delete-reservations reservations/delete!
-   :swap-model reservations/swap-model!})
+   :update-reservations reservations/update!
+   :delete-reservations reservations/delete!})

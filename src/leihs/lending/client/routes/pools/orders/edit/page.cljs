@@ -76,7 +76,6 @@
         open-calendar! (fn [lines] (set-calendar-lines! (vec lines)))
         revalidator (router/useRevalidator)
         saved! (fn []
-                 ;; saved lines come back with new reservation ids
                  (set-selected! #{})
                  (.revalidate revalidator))
         [swap-model-line set-swap-model-line!] (uix/use-state nil)
@@ -85,14 +84,15 @@
                            (set-swap-model-line! line)
                            (set-swap-model-open! true))
         swap-model! (fn [model]
-                      (p/let [{:keys [startDate endDate]} swap-model-line
-                              _ (edit-data/update-lines! pool-id order [swap-model-line]
-                                                         {:start-date startDate
-                                                          :end-date endDate
-                                                          :model-id (:id model)})]
-                        (.. toast (success (t "orders.edit.model-swapped" (cj {:name (:name model)}))))
-                        (set-selected! #(disj % (line-key swap-model-line)))
-                        (.revalidate revalidator)))
+                      (let [{:keys [startDate endDate]} swap-model-line]
+                        (-> (edit-data/update-lines! pool-id [swap-model-line]
+                                                     {:start-date startDate
+                                                      :end-date endDate
+                                                      :model-id (:id model)})
+                            (p/then (fn [_]
+                                      (.. toast (success (t "orders.edit.model-swapped" (cj {:name (:name model)}))))
+                                      (set-selected! #(disj % (line-key swap-model-line)))
+                                      (.revalidate revalidator))))))
         selected-lines (filterv #(contains? selected (line-key %)) lines)
         print-selection! #(post-form/open-in-new-tab!
                            (str "/lending/" pool-id "/reservations/value-list")

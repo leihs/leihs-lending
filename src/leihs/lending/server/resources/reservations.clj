@@ -2,6 +2,7 @@
   (:require
    [honey.sql :refer [format] :rename {format sql-format}]
    [honey.sql.helpers :as sql]
+   [java-time :as t]
    [leihs.core.availability.changes :as ch]
    [leihs.core.availability.core :as av]
    [leihs.core.availability.queries :as q]
@@ -275,14 +276,16 @@
         first)))
 
 (defn- assert-available-for-group-manager!
-  "Group managers may not overbook: 422 unless one more of the model is
-  available to the user over the period."
-  [tx pool-id authenticated-entity {:keys [user-id start-date end-date]} model-id]
+  "Group managers may not overbook: 422 unless `quantity` (default 1) of the
+  model is available to the user over the period, `exclude-ids` not counted."
+  [tx pool-id authenticated-entity
+   {:keys [user-id start-date end-date quantity exclude-ids] :or {quantity 1}}
+   model-id]
   (when (and model-id
              (not (lending-manager? pool-id authenticated-entity))
              (< (av/maximum-available-in-pool-and-period-summed-for-groups
-                 tx model-id user-id start-date end-date pool-id)
-                1))
+                 tx model-id user-id start-date end-date pool-id exclude-ids)
+                quantity))
     (throw (ex-info "Not available" {:status 422}))))
 
 (defn create-for-model!
@@ -349,15 +352,79 @@
         (->> (execute! tx)))
     ids))
 
-(defn swap-model!
-  "Sets model for the given reservations and unassigns their items,
-  mirroring legacy reservations#swap_model."
-  [{{tx :tx pool-id :pool-id} :request} {:keys [ids model-id]} _]
-  (models/assert-lendable-in-pool! tx pool-id model-id)
-  (get-editable tx pool-id ids)
-  (-> (sql/update :reservations)
-      (sql/set {:model_id model-id :item_id nil :updated_at [:now]})
-      (sql/where [:in :id (distinct ids)])
-      (sql/returning :*)
-      sql-format
-      (->> (jdbc-query tx))))
+(defn- get-of-submitted-order
+  "Like `get-in-pool`, plus 422 unless all are submitted and of one order."
+  [tx pool-id ids]
+  (let [rs (get-in-pool tx pool-id ids)]
+    (when (not-every? #(= "submitted" (:status %)) rs)
+      (throw (ex-info "Reservation is not in submitted state" {:status 422})))
+    (when (->> rs (map :order_id) distinct count (not= 1))
+      (throw (ex-info "Reservations belong to different orders" {:status 422})))
+    rs))
+
+(defn- assert-valid-update! [reservations {:keys [start-date end-date quantity model-id]}]
+  (when (t/before? end-date start-date)
+    (throw (ex-info "End date must not be before start date" {:status 422})))
+  (when quantity
+    (when (< quantity 1)
+      (throw (ex-info "Quantity must be at least 1" {:status 422})))
+    (when-not (or model-id (->> reservations (map :model_id) distinct count (= 1)))
+      (throw (ex-info "Quantity requires a single model" {:status 422})))))
+
+(defn- resize!
+  "Copies or deletes reservations (newest first) to reach `quantity`. Returns
+  the resulting ids."
+  [tx reservations quantity]
+  (let [sorted (sort-by (juxt :created_at :id) reservations)
+        [kept surplus] (split-at quantity sorted)
+        missing (- quantity (count kept))
+        added (when (pos? missing)
+                (-> (sql/insert-into :reservations)
+                    (sql/values (repeat missing
+                                        (-> (first kept)
+                                            (dissoc :id)
+                                            (assoc :created_at [:now]
+                                                   :updated_at [:now]))))
+                    (sql/returning :id)
+                    sql-format
+                    (->> (jdbc-query tx))))]
+    (when (seq surplus)
+      (-> (sql/delete-from :reservations)
+          (sql/where [:in :id (map :id surplus)])
+          sql-format
+          (->> (execute! tx))))
+    (map :id (concat kept added))))
+
+(defn update!
+  "Changes period, model and total quantity of an order's reservations in
+  place. For group managers the result must be available, the reservations'
+  previous state not counted."
+  [{{tx :tx pool-id :pool-id user :authenticated-entity} :request}
+   {:keys [ids start-date end-date quantity model-id] :as args}
+   _]
+  (let [ids (distinct ids)
+        reservations (get-of-submitted-order tx pool-id ids)]
+    (assert-valid-update! reservations args)
+    (when model-id
+      (models/assert-lendable-in-pool! tx pool-id model-id))
+    (doseq [[new-model-id rs] (group-by #(or model-id (:model_id %)) reservations)]
+      (assert-available-for-group-manager!
+       tx pool-id user
+       {:user-id (:user_id (first rs))
+        :start-date start-date
+        :end-date end-date
+        :quantity (or quantity (count rs))
+        :exclude-ids ids}
+       new-model-id))
+    (let [updated (-> (sql/update :reservations)
+                      (sql/set (cond-> {:start_date start-date
+                                        :end_date end-date
+                                        :updated_at [:now]}
+                                 model-id (assoc :model_id model-id)))
+                      (sql/where [:in :id ids])
+                      (sql/returning :*)
+                      sql-format
+                      (->> (jdbc-query tx)))]
+      (get-in-pool tx pool-id (if quantity
+                                (resize! tx updated quantity)
+                                ids)))))

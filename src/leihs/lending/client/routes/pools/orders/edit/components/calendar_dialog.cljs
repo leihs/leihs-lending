@@ -129,7 +129,7 @@
                       (show-month! date))
         save! (fn []
                 (set-saving! true)
-                (-> (data/update-lines! pool-id order merged-lines
+                (-> (data/update-lines! pool-id merged-lines
                                         {:start-date (cal/day-key start-date)
                                          :end-date (cal/day-key end-date)
                                          :quantity (when single-line? quantity)})
