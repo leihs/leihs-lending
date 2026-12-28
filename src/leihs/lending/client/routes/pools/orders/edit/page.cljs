@@ -85,11 +85,7 @@
                            (set-swap-model-line! line)
                            (set-swap-model-open! true))
         swap-model! (fn [model]
-                      (p/let [{:keys [startDate endDate]} swap-model-line
-                              _ (edit-data/update-lines! pool-id order [swap-model-line]
-                                                         {:start-date startDate
-                                                          :end-date endDate
-                                                          :model-id (:id model)})]
+                      (p/let [_ (edit-data/swap-model! pool-id swap-model-line (:id model))]
                         (.. toast (success (t "orders.edit.model-swapped" (cj {:name (:name model)}))))
                         (set-selected! #(disj % (line-key swap-model-line)))
                         (.revalidate revalidator)))

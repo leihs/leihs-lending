@@ -231,11 +231,10 @@
 
 (defn update-lines!
   "Replaces the reservations of the order's `lines` by ones over the new date
-   range — `quantity` per line if given, else the line's own quantity, and of
-   `model-id` if given, else the line's own model. Runs as one request and thus
-   one transaction."
-  [pool-id order lines {:keys [start-date end-date quantity model-id]}]
-  (let [model-of #(or model-id (get-in % [:model :id]))
+   range — `quantity` per line if given, else the line's own quantity. Runs as
+   one request and thus one transaction."
+  [pool-id order lines {:keys [start-date end-date quantity]}]
+  (let [model-of #(get-in % [:model :id])
         model-ids (vec (distinct (map model-of lines)))
         var-names (mapv #(str "modelId" %) (range (count model-ids)))
         var-of (zipmap model-ids var-names)
@@ -250,6 +249,21 @@
                                :endDate end-date
                                :ids (vec (mapcat :reservationIds lines))}
                               (zipmap (map keyword var-names) model-ids)))))
+
+(def swap-model-mutation
+  "mutation ($ids: [UUID!]!, $modelId: UUID!) {
+     swapModel(ids: $ids, modelId: $modelId) {
+       id
+     }
+   }")
+
+(defn swap-model!
+  "Sets the model of the `line`'s reservations to `model-id`."
+  [pool-id line model-id]
+  (urql/run-mutation (urql/make-pool-client pool-id)
+                     swap-model-mutation
+                     {:ids (:reservationIds line)
+                      :modelId model-id}))
 
 (def model-search-query
   "query ($term: String!, $startDate: Date!, $endDate: Date!, $userId: UUID!) {
