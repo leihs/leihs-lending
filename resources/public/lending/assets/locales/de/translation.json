@@ -216,7 +216,6 @@
       "delete-selection": "Auswahl löschen",
       "delete-all-hint": "Eine Bestellung muss mindestens eine Reservation enthalten. Um alle Reservationen zu entfernen, lehnen Sie stattdessen die Bestellung ab.",
       "date-range": "{{- startDate}} – {{- endDate}}",
-      "select-range": "Alle Einträge des Zeitraums auswählen",
       "apply-range": "Zeitraum für «Hinzufügen» übernehmen",
       "select-line": "Eintrag auswählen",
       "line-actions": "Eintrag ändern",

@@ -18,7 +18,7 @@
    [leihs.lending.client.lib.utils :refer [cj]]
    [leihs.lending.client.routes.pools.orders.edit.components.availability-info
     :refer [AvailabilityInfo]]
-   [uix.core :refer [$ defui]]))
+   [uix.core :refer [$ defui use-id]]))
 
 (defn line-key
   "Identifies a reservation line by the first of the reservations it groups."
@@ -43,16 +43,18 @@
    button without it."
   [{:keys [date-range selected? toggle! applied? on-apply]}]
   (let [[t] (useTranslation)
+        checkbox-id (use-id)
         days (duration-days (:start-date date-range) (:end-date date-range))]
     ($ TableRow {:class-name "bg-muted hover:bg-muted border-muted-foreground/20 [&>td]:py-3"}
        ($ TableCell {:class-name "w-10"}
-          ($ Checkbox {:checked selected?
+          ($ Checkbox {:id checkbox-id
+                       :checked selected?
                        :data-test-id "select-range"
-                       :aria-label (t "orders.edit.select-range")
                        :on-checked-change toggle!}))
        ($ TableCell {:col-span 3}
           ($ :div {:class-name "flex items-center gap-2"}
-             ($ :span {:class-name "font-medium"}
+             ($ :label {:html-for checkbox-id
+                        :class-name "font-medium cursor-pointer"}
                 (let [{:keys [start-date end-date]} date-range
                       start (format-weekday-date t (date-from-iso start-date))]
                   (if (= start-date end-date)

@@ -216,7 +216,6 @@
       "delete-selection": "Delete selection",
       "delete-all-hint": "An order needs at least one reservation. To remove all reservations, reject the order instead.",
       "date-range": "{{- startDate}} – {{- endDate}}",
-      "select-range": "Select all entries of the period",
       "apply-range": "Use period for adding",
       "select-line": "Select entry",
       "line-actions": "Change entry",
