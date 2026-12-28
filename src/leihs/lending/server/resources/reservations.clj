@@ -124,6 +124,7 @@
       (sql/select [:models.name :model_name])
       (sql/join :models [:= :reservations.model_id :models.id])
       (sql/order-by :model_name
+                    :reservations.model_id
                     :start_date
                     :end_date
                     :reservations.id)
@@ -155,8 +156,8 @@
   [{{tx :tx} :request} _ {order-id :id}]
   (->> (get-for-open-order tx order-id)
        (remove #(nil? (:model_id %)))
-       (group-by (juxt :model_id :inventory_pool_id :start_date :end_date))
-       (map (fn [[_ rs]]
+       (partition-by (juxt :model_id :inventory_pool_id :start_date :end_date))
+       (map (fn [rs]
               (let [{:keys [model_id inventory_pool_id user_id start_date end_date]} (first rs)
                     ids (mapv :id rs)]
                 (merge {:model_id model_id
