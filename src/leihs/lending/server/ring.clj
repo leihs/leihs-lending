@@ -3,10 +3,12 @@
    [leihs.core.anti-csrf.back :as anti-csrf]
    [leihs.core.auth.session :as session]
    [leihs.core.http-cache-buster2 :as cache-buster2]
+   [leihs.core.instance-banner :as instance-banner]
    [leihs.core.ring-audits :as ring-audits]
    [leihs.core.ring-exception :as ring-exception]
    [leihs.core.routing.back :as routing]
    [leihs.core.routing.dispatch-content-type :refer [wrap-accept]]
+   [leihs.core.settings :as settings]
    [leihs.lending.server.assets :as assets]
    [leihs.lending.server.middlewares.authenticate :as authenticate]
    [leihs.lending.server.middlewares.spa :as spa]
@@ -24,6 +26,8 @@
       spa/wrap-dispatch-spa
       authenticate/wrap
       session/wrap-authenticate
+      instance-banner/wrap
+      settings/wrap
       tx/wrap
       (wrap-json-body {:keywords? true})
       wrap-json-response
