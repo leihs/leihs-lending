@@ -42,6 +42,8 @@
   :Category {:fields {:id {:type (non-null :UUID)}
                       :name {:type (non-null String)}
                       :children {:type (non-null (list (non-null :Category)))}}}
+  :Template {:fields {:id {:type (non-null :UUID)}
+                      :name {:type (non-null String)}}}
   :Model {:fields {:id {:type (non-null :UUID)}
                    :name {:type String}
                    :manufacturer {:type String}
@@ -187,6 +189,9 @@
                        :totalCount {:type Int
                                     :description "Null with `availableFor`."}
                        :hasNextPage {:type (non-null Boolean)}}}
+  :TemplateList {:fields {:items {:type (non-null (list (non-null :Template)))}
+                          :totalCount {:type (non-null Int)}
+                          :hasNextPage {:type (non-null Boolean)}}}
   :OrderList {:fields {:items {:type (list (non-null :Order))}
                        :totalCount {:type (non-null Int)}}}
   :ContractList {:fields {:items {:type (list (non-null :Contract))}
@@ -225,6 +230,12 @@
                   :page {:type Int}
                   :perPage {:type Int}}
            :resolve :models}
+  :templates {:type (non-null :TemplateList)
+              :description "The pool's templates, by name."
+              :args {:term {:type String}
+                     :page {:type Int}
+                     :perPage {:type Int}}
+              :resolve :templates}
   :order {:type :Order
           :args {:id {:type (non-null :UUID)}}
           :resolve :order}
@@ -305,6 +316,14 @@
                                             :startDate {:type (non-null :Date)}
                                             :endDate {:type (non-null :Date)}}
                                      :resolve :create-reservation-by-inventory-code}
+  :createTemplateReservations {:type (non-null (list (non-null :Reservation)))
+                               :description "One reservation per unit of each of the template's models. Models not lendable in the pool are skipped. Lending managers only."
+                               :args {:orderId {:type :UUID}
+                                      :userId {:type (non-null :UUID)}
+                                      :templateId {:type (non-null :UUID)}
+                                      :startDate {:type (non-null :Date)}
+                                      :endDate {:type (non-null :Date)}}
+                               :resolve :create-template-reservations}
   :deleteReservations {:type (non-null (list (non-null :UUID)))
                        :args {:ids {:type (non-null (list (non-null :UUID)))}}
                        :resolve :delete-reservations}

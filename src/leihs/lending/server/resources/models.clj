@@ -1,6 +1,5 @@
 (ns leihs.lending.server.resources.models
   (:require
-   [clojure.string :as str]
    [honey.sql :refer [format] :rename {format sql-format}]
    [honey.sql.helpers :as sql]
    [java-time :as jt]
@@ -8,6 +7,7 @@
    [leihs.core.resources.categories.descendents :as descendents]
    [leihs.lending.server.resources.images :as images]
    [leihs.lending.server.resources.items :as items]
+   [leihs.lending.server.resources.shared.term-filter :as term-filter]
    [next.jdbc.sql :refer [query] :rename {query jdbc-query}]))
 
 (def base-sqlmap
@@ -83,25 +83,14 @@
   [{{tx :tx} :request} _ model]
   (images/data-url tx model false))
 
-(defn- where-matches-term
-  "Each word of the term occurs in manufacturer, product or version."
-  [sqlmap term]
-  (->> (str/split (str/trim (or term "")) #"\s+")
-       (remove str/blank?)
-       (reduce (fn [sqlmap token]
-                 (sql/where sqlmap
-                            [:ilike
-                             [:concat_ws " " :models.manufacturer :models.product :models.version]
-                             (str "%" token "%")]))
-               sqlmap)))
-
 (defn- lendable-sqlmap
   "Models lendable in the pool matching the filters, by name."
   [pool-id {:keys [term category-id]}]
   (-> base-sqlmap
       (where-lendable-in-pool pool-id)
       (cond-> category-id (where-in-category category-id))
-      (where-matches-term term)
+      (term-filter/where-words [:models.manufacturer :models.product :models.version]
+                               term)
       (sql/order-by :models.name :models.id)))
 
 (defn- get-page

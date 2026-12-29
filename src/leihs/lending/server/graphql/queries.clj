@@ -11,6 +11,7 @@
    [leihs.lending.server.resources.orders :as orders]
    [leihs.lending.server.resources.reminders :as reminders]
    [leihs.lending.server.resources.reservations :as reservations]
+   [leihs.lending.server.resources.templates :as templates]
    [leihs.lending.server.resources.users :as users]
    [leihs.lending.server.resources.visits :as visits]))
 
@@ -37,6 +38,7 @@
    :reminders reminders/get-multiple
    :reservation-lines reservations/get-lines
    :reservations reservations/get-multiple
+   :templates templates/get-multiple
    :today app-settings/get-today
    :user users/get-one
    :users users/get-multiple
