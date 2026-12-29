@@ -212,6 +212,17 @@
       },
       "add-via-catalog": "Add via catalogue",
       "added": "{{- name}} added",
+      "merged-into-existing": {
+        "text_one": "The marked model was already in the order, its quantity was increased",
+        "text_other": "The marked models were already in the order, their respective quantities were increased",
+        "text-increase_one": "The marked model was already in the order, its quantity was increased by {{increase}}",
+        "text-increase_other": "The marked models were already in the order, their respective quantities were increased by {{increase}}",
+        "undo": "Undo",
+        "keep": "Got it",
+        "undone": "Template removed again",
+        "line_one": "{{count}} was already in the order",
+        "line_other": "{{count}} were already in the order"
+      },
       "model-swapped": "Model swapped to {{- name}}",
       "edit-selection": "Edit selection",
       "print-selection": "Print selection",

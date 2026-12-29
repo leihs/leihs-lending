@@ -212,6 +212,17 @@
       },
       "add-via-catalog": "Hinzufügen via Katalog",
       "added": "{{- name}} hinzugefügt",
+      "merged-into-existing": {
+        "text_one": "Das markierte Modell war bereits in der Bestellung, die Anzahl wurde erhöht",
+        "text_other": "Die markierten Modelle waren bereits in der Bestellung, die jeweilige Anzahl wurde erhöht",
+        "text-increase_one": "Das markierte Modell war bereits in der Bestellung, die Anzahl wurde um {{increase}} erhöht",
+        "text-increase_other": "Die markierten Modelle waren bereits in der Bestellung, die jeweilige Anzahl wurde um {{increase}} erhöht",
+        "undo": "Rückgängig",
+        "keep": "Verstanden",
+        "undone": "Vorlage wieder entfernt",
+        "line_one": "{{count}} war bereits in der Bestellung",
+        "line_other": "{{count}} waren bereits in der Bestellung"
+      },
       "model-swapped": "Modell ersetzt durch {{- name}}",
       "edit-selection": "Auswahl editieren",
       "print-selection": "Auswahl ausdrucken",

@@ -53,7 +53,7 @@
    order's selected reservation lines. The calendar shows the availability the
    change would meet, with the edited reservations taken out of it. A single
    line is shown with quantities per day, several with a verdict per day.
-   `on-saved` is called once the change is saved."
+   `on-saved` is called with the new reservation ids once the change is saved."
   [{:keys [order lines open? set-open! on-saved]}]
   (let [[t] (useTranslation)
         show-error! (use-show-error)
@@ -132,9 +132,9 @@
                                         {:start-date (cal/day-key start-date)
                                          :end-date (cal/day-key end-date)
                                          :quantity (when single-line? quantity)})
-                    (p/then (fn [_]
+                    (p/then (fn [new-ids]
                               (set-open! false)
-                              (on-saved)))
+                              (on-saved new-ids)))
                     (p/catch show-error!)
                     (p/finally (fn [_ _] (set-saving! false)))))]
 

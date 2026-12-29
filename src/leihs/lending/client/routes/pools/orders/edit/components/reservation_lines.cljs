@@ -99,7 +99,8 @@
                (t "orders.edit.delete-all-hint")))))))
 
 (defui LineRow
-  [{:keys [line selected? toggle! on-edit on-swap-model on-delete delete-blocked? use-model-image]}]
+  [{:keys [line selected? previous-quantity toggle! on-edit on-swap-model on-delete delete-blocked?
+           use-model-image]}]
   (let [[t] (useTranslation)
         {:keys [model quantity availableQuantity totalAvailableQuantity]} line
         stub! #(.. toast (message (t "common.action-not-available")))]
@@ -115,7 +116,11 @@
        ($ TableCell {:class-name "w-12"}
           ($ ModelBadge {:type (-> model :type)}))
        ($ TableCell {:class-name "w-full font-semibold whitespace-normal"}
-          (:name model))
+          (:name model)
+          (when previous-quantity
+            ($ :div {:class-name "text-xs font-normal text-amber-700 dark:text-amber-500"
+                     :data-test-id "merged-into-existing"}
+               (t "orders.edit.merged-into-existing.line" (cj {:count previous-quantity})))))
        ($ TableCell {:class-name "w-20 min-w-20 text-center tabular-nums"}
           ($ Tooltip
              ($ TooltipTrigger {:as-child true}
@@ -155,12 +160,13 @@
 
 (defui ReservationLines
   "The order's reservation lines, grouped by date range.
-   `selected` is the set of selected line keys, `on-edit-line` opens a line's
+   `selected` is the set of selected line keys, `merged` maps line keys to the
+   quantity a line held before the last template was added. `on-edit-line` opens a line's
    calendar, `on-swap-model-line` its model swap, `on-delete-line` deletes a line, `on-apply-range` gets a group's
    start and end date unless they equal `applied-range`, offered only when
    there are several groups. `use-model-image` loads a model's full-size image
    (see InventoryImage)."
-  [{:keys [lines selected toggle! toggle-many! applied-range on-apply-range
+  [{:keys [lines selected merged toggle! toggle-many! applied-range on-apply-range
            on-edit-line on-swap-model-line on-delete-line use-model-image]}]
   (let [[t] (useTranslation)
         groups (group-lines lines)
@@ -187,6 +193,7 @@
                       ($ LineRow {:key (line-key line)
                                   :line line
                                   :selected? (contains? selected (line-key line))
+                                  :previous-quantity (get merged (line-key line))
                                   :toggle! #(toggle! (line-key line) %)
                                   :on-edit #(on-edit-line line)
                                   :on-swap-model #(on-swap-model-line line)

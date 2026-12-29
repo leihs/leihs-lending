@@ -232,7 +232,7 @@
 (defn update-lines!
   "Replaces the reservations of the order's `lines` by ones over the new date
    range — `quantity` per line if given, else the line's own quantity. Runs as
-   one request and thus one transaction."
+   one request and thus one transaction. Resolves to the new reservation ids."
   [pool-id order lines {:keys [start-date end-date quantity]}]
   (let [model-of #(get-in % [:model :id])
         model-ids (vec (distinct (map model-of lines)))
@@ -241,14 +241,15 @@
         model-vars (for [line lines
                          _ (range (or quantity (:quantity line)))]
                      (var-of (model-of line)))]
-    (urql/run-mutation (urql/make-pool-client pool-id)
-                       (update-lines-mutation var-names model-vars)
-                       (merge {:orderId (:id order)
-                               :userId (get-in order [:user :id])
-                               :startDate start-date
-                               :endDate end-date
-                               :ids (vec (mapcat :reservationIds lines))}
-                              (zipmap (map keyword var-names) model-ids)))))
+    (p/let [data (urql/run-mutation (urql/make-pool-client pool-id)
+                                    (update-lines-mutation var-names model-vars)
+                                    (merge {:orderId (:id order)
+                                            :userId (get-in order [:user :id])
+                                            :startDate start-date
+                                            :endDate end-date
+                                            :ids (vec (mapcat :reservationIds lines))}
+                                           (zipmap (map keyword var-names) model-ids)))]
+      (keep #(:id (val %)) data))))
 
 (def swap-model-mutation
   "mutation ($ids: [UUID!]!, $modelId: UUID!) {
@@ -454,12 +455,17 @@
      deleteReservations(ids: $ids)
    }")
 
+(defn delete-reservations!
+  "Deletes the reservations with the given ids."
+  [pool-id ids]
+  (urql/run-mutation (urql/make-pool-client pool-id)
+                     delete-reservations-mutation
+                     {:ids (vec ids)}))
+
 (defn delete-lines!
   "Deletes all reservations of the given lines."
   [pool-id lines]
-  (urql/run-mutation (urql/make-pool-client pool-id)
-                     delete-reservations-mutation
-                     {:ids (vec (mapcat :reservationIds lines))}))
+  (delete-reservations! pool-id (mapcat :reservationIds lines)))
 
 (def update-purpose-mutation
   "mutation ($id: UUID!, $purpose: NonEmptyString!) {

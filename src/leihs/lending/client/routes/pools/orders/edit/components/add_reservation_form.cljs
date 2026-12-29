@@ -50,7 +50,8 @@
 
 (defui AddReservationForm
   "Form adding the model or template picked in the search field to the order,
-   over the `dates` from `use-dates`. `on-added` runs after a successful add."
+   over the `dates` from `use-dates`. `on-added` runs after a successful add,
+   with the ids of the reservations a template added."
   [{:keys [order dates on-added]}]
   (let [[t] (useTranslation)
         show-error! (use-show-error)
@@ -60,17 +61,17 @@
                     :end-date (cal/day-key end-date)
                     :user-id (get-in order [:user :id])}
         [catalog-open? set-catalog-open!] (uix/use-state false)
-        added! (fn [{:keys [name]}]
+        added! (fn [{:keys [name]} reservation-ids]
                  (.. toast (success (t "orders.edit.added" (cj {:name name}))))
-                 (on-added))
+                 (on-added reservation-ids))
         add-model! (fn [model]
                      (p/do
                        (data/create-model-reservation! pool-id order (:id model) date-range)
-                       (added! model)))
+                       (added! model nil)))
         add-template! (fn [template]
-                        (p/do
-                          (data/create-template-reservations! pool-id order (:id template) date-range)
-                          (added! template)))
+                        (p/let [{:keys [createTemplateReservations]}
+                                (data/create-template-reservations! pool-id order (:id template) date-range)]
+                          (added! template (map :id createTemplateReservations))))
         add! (fn [{:keys [kind] :as item}]
                (p/catch (if (= kind :model) (add-model! item) (add-template! item))
                         show-error!))]
