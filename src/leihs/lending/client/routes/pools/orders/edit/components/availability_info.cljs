@@ -134,7 +134,7 @@
    available, centered, then the total and the status icon. Takes the props of
    AvailableQuantity and AvailabilityDetails."
   [props]
-  ($ :div {:class-name "grid w-36 grid-cols-[1fr_auto_1fr] items-center"}
+  ($ :div {:class-name "grid w-44 grid-cols-[1fr_auto_1fr] items-center gap-x-2"}
      ($ :div {:class-name "col-start-2 text-center"}
         ($ AvailableQuantity props))
      ($ AvailabilityDetails props)))
