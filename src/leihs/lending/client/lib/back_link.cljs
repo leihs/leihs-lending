@@ -15,7 +15,8 @@
   [fallback]
   (let [location (router/useLocation)
         {:keys [pool-id]} (jc (router/useParams))
-        back-to (some-> location .-state .-backTo)
+        ^js state (.-state location)
+        back-to (when state (.-backTo state))
         origin (.. js/window -location -origin)
         url (when (string? back-to)
               (try (js/URL. back-to origin)
