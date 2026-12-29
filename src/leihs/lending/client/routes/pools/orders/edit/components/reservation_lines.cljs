@@ -17,7 +17,7 @@
                                                 format-weekday-date]]
    [leihs.lending.client.lib.utils :refer [cj]]
    [leihs.lending.client.routes.pools.orders.edit.components.availability-info
-    :refer [AvailabilityInfo]]
+    :refer [AvailabilityDetails AvailableQuantity]]
    [uix.core :refer [$ defui use-id]]))
 
 (defn line-key
@@ -71,11 +71,11 @@
                           :disabled applied?
                           :onClick on-apply}
                   ($ CalendarArrowUp)))))
-       ($ TableCell {:class-name "text-right text-muted-foreground"}
+       ($ TableCell {:class-name "text-center text-muted-foreground"}
           (t "orders.edit.ordered"))
-       ($ TableCell {:class-name "text-muted-foreground"}
-          ($ :div {:class-name "w-28 text-center"}
-             (t "orders.edit.available")))
+       ($ TableCell {:class-name "pr-0 text-center text-muted-foreground"}
+          (t "orders.edit.available"))
+       ($ TableCell)
        ($ TableCell {:class-name "text-right"}
           ($ Badge {:class-name "bg-muted-foreground/60 text-background"}
              (t "orders.duration.days" (cj {:count days})))))))
@@ -116,14 +116,18 @@
           ($ ModelBadge {:type (-> model :type)}))
        ($ TableCell {:class-name "w-full font-semibold whitespace-normal"}
           (:name model))
-       ($ TableCell {:class-name "w-24 min-w-24 text-right font-bold tabular-nums"
-                     :data-test-id "line-quantity"}
-          quantity)
-       ($ TableCell {:class-name "w-38 min-w-38"}
-          ($ AvailabilityInfo {:model model
-                               :quantity quantity
-                               :available-quantity availableQuantity
-                               :total-available-quantity totalAvailableQuantity}))
+       ($ TableCell {:class-name "w-20 min-w-20 text-center tabular-nums"}
+          ($ Tooltip
+             ($ TooltipTrigger {:as-child true}
+                ($ :span {:data-test-id "line-quantity"} quantity))
+             ($ TooltipContent (t "orders.edit.ordered"))))
+       ($ TableCell {:class-name "w-16 min-w-16 pr-0 text-center"}
+          ($ AvailableQuantity {:available-quantity availableQuantity}))
+       ($ TableCell {:class-name "w-16 min-w-16 pl-0"}
+          ($ AvailabilityDetails {:model model
+                                  :quantity quantity
+                                  :available-quantity availableQuantity
+                                  :total-available-quantity totalAvailableQuantity}))
        ($ TableCell {:class-name "text-right"}
           ($ ButtonGroup {:class-name "ml-auto"}
              ($ Button {:variant "outline"

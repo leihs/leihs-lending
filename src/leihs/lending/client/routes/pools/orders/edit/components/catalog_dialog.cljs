@@ -7,7 +7,7 @@
    ["@@/select" :refer [Select SelectContent SelectItem SelectTrigger
                         SelectValue]]
    ["@@/spinner" :refer [Spinner]]
-   ["@@/table" :refer [Table TableBody TableCell TableHeader TableRow]]
+   ["@@/table" :refer [Table TableBody TableCell TableRow]]
    ["@@/tooltip" :refer [Tooltip TooltipContent TooltipTrigger]]
    ["lucide-react" :refer [ListX]]
    ["react-i18next" :refer [useTranslation]]
@@ -126,12 +126,6 @@
             (t "orders.edit.search.no-results"))
          :else ($ :<>
                   ($ Table
-                     ($ TableHeader {:class-name "[&_tr]:border-b-[2.5px]"}
-                        ($ TableRow {:class-name "bg-muted hover:bg-muted border-muted-foreground/30 [&>td]:py-3"}
-                           ($ TableCell {:col-span 3})
-                           ($ TableCell {:class-name "text-right text-muted-foreground"}
-                              (t "orders.edit.available"))
-                           ($ TableCell)))
                      ($ TableBody {:class-name "outline -outline-offset-1 outline-muted-foreground/20"
                                    :data-test-id "catalog-models"}
                         rows

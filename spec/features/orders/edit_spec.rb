@@ -286,6 +286,32 @@ feature "Edit order" do
     end
   end
 
+  scenario "shows the total availability incl. other groups and how to fulfil the line from them" do
+    create(:item, leihs_model: camera, inventory_pool: pool, owner: pool)
+    group = create(:entitlement_group, inventory_pool: pool)
+    create(:entitlement, leihs_model: camera, entitlement_group: group, quantity: 1)
+    2.times { create_reservation(camera) }
+    create_reservation(tripod)
+
+    visit_edit_page
+
+    camera_line = line_of(camera)
+    expect(camera_line.find("[data-test-id='line-available-quantity']")).to have_content(/^1$/)
+    expect(camera_line.find("[data-test-id='line-total-available-quantity']")).to have_content(/^\(2\)$/)
+    expect(camera_line).to have_css("[data-test-id='line-availability-status'][data-status='other-groups']")
+
+    tripod_line = line_of(tripod)
+    expect(tripod_line.find("[data-test-id='line-available-quantity']")).to have_content(/^1$/)
+    expect(tripod_line).not_to have_css("[data-test-id='line-total-available-quantity']")
+    expect(tripod_line).to have_css("[data-test-id='line-availability-status'][data-status='ok']")
+
+    camera_line.find("[data-test-id='line-availability-status']").click
+    popover = find("[data-slot='popover-content']")
+    expect(popover).to have_content(/Missing\s*1/)
+    expect(popover.find("[data-test-id='line-other-groups-info']"))
+      .to have_content("Can be fulfilled by taking 1 item from other groups.")
+  end
+
   scenario "merges the selected lines of a model and shows their availability over the picked range" do
     create(:item, leihs_model: camera, inventory_pool: pool, owner: pool)
     create_reservation(camera)

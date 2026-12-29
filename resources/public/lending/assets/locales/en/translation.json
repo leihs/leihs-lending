@@ -225,11 +225,14 @@
       "ordered": "Ordered",
       "available": "Available",
       "available-in-period": "Available in the period",
-      "difference": "Difference",
+      "available-in-period-other-groups": "Available in the period incl. other groups",
+      "missing": "Missing",
       "no-overbooking": "Insufficient availability",
       "pre-existing-overbooking": "Pre-existing overbooking",
-      "available-in-other-groups": "Additionally available in other groups",
+      "fulfillable-from-other-groups_one": "Can be fulfilled by taking {{count}} item from other groups.",
+      "fulfillable-from-other-groups_other": "Can be fulfilled by taking {{count}} items from other groups.",
       "borrowable": "Total borrowable: {{quantity}}",
+      "borrowable-total": "Total borrowable",
       "empty": "No reservations"
     },
     "calendar": {

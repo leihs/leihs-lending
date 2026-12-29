@@ -225,11 +225,14 @@
       "ordered": "Bestellt",
       "available": "Verfügbar",
       "available-in-period": "Verfügbar im Zeitraum",
-      "difference": "Differenz",
+      "available-in-period-other-groups": "Verfügbar im Zeitraum inkl. anderer Gruppen",
+      "missing": "Fehlend",
       "no-overbooking": "Ungenügende Verfügbarkeit",
       "pre-existing-overbooking": "Vorbestehende Überbuchung",
-      "available-in-other-groups": "Zusätzlich verfügbar in anderen Gruppen",
+      "fulfillable-from-other-groups_one": "Kann erfüllt werden, wenn {{count}} Gegenstand aus anderen Gruppen genommen wird.",
+      "fulfillable-from-other-groups_other": "Kann erfüllt werden, wenn {{count}} Gegenstände aus anderen Gruppen genommen werden.",
       "borrowable": "Total verleihbar: {{quantity}}",
+      "borrowable-total": "Total verleihbar",
       "empty": "Keine Reservationen"
     },
     "calendar": {
