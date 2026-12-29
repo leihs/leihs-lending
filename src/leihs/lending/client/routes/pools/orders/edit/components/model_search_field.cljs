@@ -70,8 +70,9 @@
             (t "orders.edit.search.template"))))))
 
 (defui ModelSearchField
-  "Search field offering models and templates as you type. `on-select` gets
-   the chosen item (`:kind` is `:model` or `:template`)."
+  "Search field offering models and, to lending managers, templates as you
+   type. `on-select` gets the chosen item (`:kind` is `:model` or
+   `:template`)."
   [{:keys [date-range on-select]}]
   (let [[t] (useTranslation)
         group-manager? (use-group-manager?)
@@ -79,7 +80,8 @@
         [open? set-open!] (uix/use-state false)
         [debounced-term] (hooks/use-debounce (str/trim term) 300)
         search? (not (str/blank? debounced-term))
-        {:keys [data ready?]} (data/use-model-search debounced-term date-range search?)
+        {:keys [data ready?]} (data/use-model-search debounced-term date-range
+                                                     (not group-manager?) search?)
         searching? (or (not= (str/trim term) debounced-term) (not ready?))
         groups (uix/use-memo
                 (fn []

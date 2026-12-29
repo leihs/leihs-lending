@@ -556,6 +556,25 @@ feature "Edit order" do
     expect(cameras.first.user_id).to eq(borrower.id)
   end
 
+  scenario "adds a template found by the search field" do
+    create_reservation(tripod)
+    template = create(:template, name: "Kamera-Set", inventory_pool: pool)
+    ModelLink.create(model_group_id: template.id, model_id: camera.id, quantity: 2)
+
+    visit_edit_page
+    search_model("Kamera-Set")
+    find("[data-test-id='model-search-item']", text: "Kamera-Set").click
+
+    expect(page).to have_content("Kamera-Set added")
+    expect(line_of(camera).find("[data-test-id='line-quantity']")).to have_content(%r{^2$})
+    expect(find("[data-test-id='new-reservation-term']").value).to eq("")
+
+    cameras = reservations_of(camera)
+    expect(cameras.size).to eq(2)
+    expect(cameras).to all(have_attributes(start_date: next_monday,
+      end_date: next_monday + 4, status: "submitted", user_id: borrower.id))
+  end
+
   scenario "adding a model of an existing line raises its quantity" do
     create_reservation(camera, start_date: Date.today, end_date: Date.today)
 

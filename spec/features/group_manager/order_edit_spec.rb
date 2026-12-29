@@ -148,6 +148,18 @@ feature "Group manager editing an order" do
     expect(page).to have_content("Kamera added")
   end
 
+  scenario "is offered no templates in the search field" do
+    create_reservation(tripod)
+    camera
+    create(:template, name: "Kamera-Set", inventory_pool: pool)
+
+    visit_edit_page
+    find("[data-test-id='new-reservation-term']").set("Kamera")
+
+    expect(model_search_item("Kamera")).to be_present
+    expect(page).not_to have_css("[data-test-id='model-search-item']", text: "Kamera-Set")
+  end
+
   scenario "cannot select an unavailable model in the catalog" do
     create_reservation(tripod)
     reserve_for_other_user(camera)

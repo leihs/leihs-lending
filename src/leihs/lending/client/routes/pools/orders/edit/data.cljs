@@ -266,7 +266,14 @@
                       :modelId model-id}))
 
 (def model-search-query
-  "query ($term: String!, $startDate: Date!, $endDate: Date!, $userId: UUID!) {
+  "query ($term: String!, $startDate: Date!, $endDate: Date!, $userId: UUID!,
+          $withTemplates: Boolean!) {
+     templates(term: $term) @include(if: $withTemplates) {
+       items {
+         id
+         name
+       }
+     }
      models(term: $term) {
        items {
          id
@@ -283,22 +290,17 @@
      }
    }")
 
-(defn- stub-templates
-  "STUB: one fake template per search term, until the backend provides them."
-  [term]
-  [{:id (str "stub-template-" term)
-    :name (str "Vorlage «" term "» (stub)")}])
-
 (defn use-model-search
   "Models and templates matching `term`, as groups `{:label :items}` for the
    search field of the add-reservation form. Models carry their availability
-   over the date range for the user."
-  [term {:keys [start-date end-date user-id]} enabled?]
+   over the date range for the user. Templates only `with-templates?`."
+  [term {:keys [start-date end-date user-id]} with-templates? enabled?]
   (let [{:keys [data] :as result} (urql/use-lazy-query model-search-query
                                                        {:term term
                                                         :startDate start-date
                                                         :endDate end-date
-                                                        :userId user-id}
+                                                        :userId user-id
+                                                        :withTemplates (boolean with-templates?)}
                                                        enabled?)]
     (assoc result :data
            (when data
@@ -308,7 +310,8 @@
                                  (assoc :kind :model))
                             (get-in data [:models :items]))}
               {:label :templates
-               :items (mapv #(assoc % :kind :template) (stub-templates term))}]))))
+               :items (mapv #(assoc % :kind :template)
+                            (get-in data [:templates :items]))}]))))
 
 (def category-tree-query
   "Category tree nested 6 levels deep; deeper categories are cut off."
@@ -421,6 +424,28 @@
                      {:orderId (:id order)
                       :userId (get-in order [:user :id])
                       :modelId model-id
+                      :startDate start-date
+                      :endDate end-date}))
+
+(def create-template-reservations-mutation
+  "mutation ($orderId: UUID!, $userId: UUID!, $templateId: UUID!,
+             $startDate: Date!, $endDate: Date!) {
+     createTemplateReservations(orderId: $orderId, userId: $userId,
+                                templateId: $templateId,
+                                startDate: $startDate, endDate: $endDate) {
+       id
+     }
+   }")
+
+(defn create-template-reservations!
+  "Adds one reservation per unit of each of the template's models lendable in
+   the pool to the order, for the order's user."
+  [pool-id order template-id {:keys [start-date end-date]}]
+  (urql/run-mutation (urql/make-pool-client pool-id)
+                     create-template-reservations-mutation
+                     {:orderId (:id order)
+                      :userId (get-in order [:user :id])
+                      :templateId template-id
                       :startDate start-date
                       :endDate end-date}))
 

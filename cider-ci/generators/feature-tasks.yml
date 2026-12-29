@@ -283,6 +283,11 @@
   environment_variables:
     FEATURE_NAME: "Group manager editing an order 06"
     FEATURE: './spec/features/group_manager/order_edit_spec.rb[1:6]'
+'./spec/features/group_manager/order_edit_spec.rb[1:7]':
+  name: "Group manager editing an order 07"
+  environment_variables:
+    FEATURE_NAME: "Group manager editing an order 07"
+    FEATURE: './spec/features/group_manager/order_edit_spec.rb[1:7]'
 './spec/features/home_spec.rb[1:1]':
   name: "Home page 01"
   environment_variables:
@@ -623,6 +628,11 @@
   environment_variables:
     FEATURE_NAME: "Edit order 30"
     FEATURE: './spec/features/orders/edit_spec.rb[1:30]'
+'./spec/features/orders/edit_spec.rb[1:31]':
+  name: "Edit order 31"
+  environment_variables:
+    FEATURE_NAME: "Edit order 31"
+    FEATURE: './spec/features/orders/edit_spec.rb[1:31]'
 './spec/features/orders/filters_spec.rb[1:1]':
   name: "Orders filters 01"
   environment_variables:
