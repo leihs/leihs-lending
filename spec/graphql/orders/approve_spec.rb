@@ -20,11 +20,11 @@ describe "approveOrder" do
     order
   end
 
-  def approve_order(order_id, user_id, force: nil)
-    force_arg = force.nil? ? "" : ", force: #{force}"
+  def approve_order(order_id, user_id, accept: nil)
+    accept_arg = accept.nil? ? "" : ", acceptedBlockers: [#{accept.join(", ")}]"
     query(<<~GQL, user_id, pool_id: pool.id)
       mutation {
-        approveOrder(id: "#{order_id}"#{force_arg}) {
+        approveOrder(id: "#{order_id}"#{accept_arg}) {
           id state
         }
       }
@@ -69,9 +69,9 @@ describe "approveOrder" do
       order
     end
 
-    it "fails even with force: true" do
+    it "fails even when EXPIRED is accepted" do
       order = create_expired_order
-      result = approve_order(order.id, user.id, force: true)
+      result = approve_order(order.id, user.id, accept: %w[EXPIRED])
       expect_graphql_error(result, status: 422)
     end
   end
@@ -115,9 +115,9 @@ describe "approveOrder" do
       expect_graphql_error(result, status: 422)
     end
 
-    it "approves when force: true" do
+    it "approves when SUSPENDED_USER is accepted" do
       order = create_order
-      result = approve_order(order.id, user.id, force: true)
+      result = approve_order(order.id, user.id, accept: %w[SUSPENDED_USER])
       expect_graphql_result(result, {approveOrder: {id: order.id.to_s, state: "APPROVED"}})
     end
   end
@@ -141,10 +141,17 @@ describe "approveOrder" do
       expect_graphql_error(result, status: 422)
     end
 
-    it "approves when force: true" do
+    it "approves when UNAVAILABLE is accepted" do
       order = create_order
-      result = approve_order(order.id, user.id, force: true)
+      result = approve_order(order.id, user.id, accept: %w[UNAVAILABLE])
       expect_graphql_result(result, {approveOrder: {id: order.id.to_s, state: "APPROVED"}})
+    end
+
+    it "fails when only other blockers are accepted" do
+      order = create_order
+      result = approve_order(order.id, user.id, accept: %w[POOL_CLOSED SUSPENDED_USER])
+      expect_graphql_error(result, status: 422)
+      expect(order.reload.state).to eq("submitted")
     end
 
     context "as group manager" do
@@ -152,14 +159,14 @@ describe "approveOrder" do
 
       before { grant_pool_access(group_manager, pool, role: "group_manager") }
 
-      it "is denied force: true" do
+      it "is denied accepting blockers" do
         order = create_order
-        result = approve_order(order.id, group_manager.id, force: true)
+        result = approve_order(order.id, group_manager.id, accept: %w[UNAVAILABLE])
         expect_graphql_error(result, status: 403)
         expect(order.reload.state).to eq("submitted")
       end
 
-      it "fails without force" do
+      it "fails without accepted blockers" do
         order = create_order
         result = approve_order(order.id, group_manager.id)
         expect_graphql_error(result, status: 422)
@@ -179,6 +186,12 @@ describe "approveOrder" do
     end
   end
 
+  it "approves when accepted blockers no longer apply" do
+    order = create_order
+    result = approve_order(order.id, user.id, accept: %w[UNAVAILABLE POOL_CLOSED])
+    expect_graphql_result(result, {approveOrder: {id: order.id.to_s, state: "APPROVED"}})
+  end
+
   context "when pool is closed on reservation dates" do
     before { create(:holiday, inventory_pool: pool) }
 
@@ -188,9 +201,9 @@ describe "approveOrder" do
       expect_graphql_error(result, status: 422)
     end
 
-    it "approves when force: true" do
+    it "approves when POOL_CLOSED is accepted" do
       order = create_order
-      result = approve_order(order.id, user.id, force: true)
+      result = approve_order(order.id, user.id, accept: %w[POOL_CLOSED])
       expect_graphql_result(result, {approveOrder: {id: order.id.to_s, state: "APPROVED"}})
     end
   end
@@ -271,9 +284,9 @@ describe "approveOrder" do
       expect_graphql_error(result, status: 422)
     end
 
-    it "approves when force: true" do
+    it "approves when SUSPENDED_DELEGATED_USER is accepted" do
       order = create_order_with_delegated_user
-      result = approve_order(order.id, user.id, force: true)
+      result = approve_order(order.id, user.id, accept: %w[SUSPENDED_DELEGATED_USER])
       expect_graphql_result(result, {approveOrder: {id: order.id.to_s, state: "APPROVED"}})
     end
   end

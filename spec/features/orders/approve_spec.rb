@@ -155,6 +155,24 @@ feature "Approve order" do
     expect_reasons(failure_dialog_from_list, "Do you really want to approve this order?", "The inventory pool is closed on the start or end date")
   end
 
+  scenario "shows a reason that arose while the dialog was open instead of approving anyway" do
+    order = create_order
+    create(:holiday, inventory_pool: pool)
+
+    dialog = failure_dialog_from_list
+    expect_reasons(dialog, "Do you really want to approve this order?", "The inventory pool is closed on the start or end date")
+    create_competing_order
+    dialog.find("[data-test-id='approve-order-submit']", text: "Approve anyway").click
+
+    expect_reasons(dialog, "Do you really want to approve this order?", "The inventory pool is closed on the start or end date", "Some reserved models are not available")
+    expect(Order[order.id].state).to eq("submitted")
+
+    dialog.find("[data-test-id='approve-order-submit']", text: "Approve anyway").click
+
+    expect(page).to have_content("Order approved")
+    expect(Order[order.id].state).to eq("approved")
+  end
+
   scenario "lists every reason and approves anyway" do
     order = create_order
     create_competing_order

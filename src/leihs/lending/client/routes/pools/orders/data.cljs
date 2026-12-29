@@ -144,8 +144,8 @@
                      {:id order-id :reason reason}))
 
 (def approve-mutation
-  "mutation ($id: UUID!, $force: Boolean, $comment: String) {
-     approveOrder(id: $id, force: $force, comment: $comment) {
+  "mutation ($id: UUID!, $acceptedBlockers: [ApprovalBlockerEnum!], $comment: String) {
+     approveOrder(id: $id, acceptedBlockers: $acceptedBlockers, comment: $comment) {
        id
        state
      }
@@ -153,11 +153,13 @@
 
 (defn approve-order!
   "Approves a submitted order; fails if the backend finds a blocking condition.
-   `force` overrides the conditions that allow it, `comment` becomes part of
-   the approval e-mail."
+   `accepted-blockers` overrides those of them that allow it, `comment` becomes
+   part of the approval e-mail."
   ([pool-id order-id]
    (approve-order! pool-id order-id nil nil))
-  ([pool-id order-id force comment]
+  ([pool-id order-id accepted-blockers comment]
    (urql/run-mutation (urql/make-pool-client pool-id)
                       approve-mutation
-                      {:id order-id :force force :comment comment})))
+                      {:id order-id
+                       :acceptedBlockers (some-> (seq accepted-blockers) vec)
+                       :comment comment})))

@@ -281,7 +281,7 @@
                 :resolve :reject-order}
   :approveOrder {:type (non-null :Order)
                  :args {:id {:type (non-null :UUID)}
-                        :force {:type Boolean}
+                        :acceptedBlockers {:type (list (non-null :ApprovalBlockerEnum))}
                         :comment {:type String}}
                  :resolve :approve-order}
   :updateOrderPurpose {:type (non-null :Order)

@@ -54,7 +54,8 @@
                    (set-refused! false)))
         approve! (fn []
                    (set-approving! true)
-                   (-> (data/approve-order! pool-id (:id order) force?
+                   (-> (data/approve-order! pool-id (:id order)
+                                            (when force? blockers)
                                             (not-empty (trim comment)))
                        (p/then (fn [_]
                                  (close! false)
@@ -63,9 +64,7 @@
                                    (on-success)
                                    (.revalidate revalidator))))
                        (p/catch (fn [error]
-                                  (if (and (not force?)
-                                           (not after-failure?)
-                                           (= 422 (urql/error-status error)))
+                                  (if (= 422 (urql/error-status error))
                                     (do (set-refused! true)
                                         (refetch!))
                                     (show-error! error))))

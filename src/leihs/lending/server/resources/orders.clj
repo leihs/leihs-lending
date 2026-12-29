@@ -216,17 +216,22 @@
                     (:quantity r))))
           (res/get-for-open-order tx id))))
 
+(defn- submitted-order-blockers
+  "Conditions that block approving the submitted order."
+  [tx pool-id id]
+  (cond-> []
+    (all-reservations-expired? tx id) (conj :EXPIRED)
+    (user-suspended? tx id) (conj :SUSPENDED_USER)
+    (delegated-user-suspended? tx id) (conj :SUSPENDED_DELEGATED_USER)
+    (any-pool-closed? tx id) (conj :POOL_CLOSED)
+    (any-unavailable? tx pool-id id) (conj :UNAVAILABLE)))
+
 (defn approval-blockers
   "Conditions that block approving the order: `:NOT_SUBMITTED` and
-  `:EXPIRED` always, the others unless forced."
+  `:EXPIRED` always, the others unless accepted by a lending manager."
   [{{tx :tx pool-id :pool-id} :request} _ {:keys [id state]}]
   (if (= state "SUBMITTED")
-    (cond-> []
-      (all-reservations-expired? tx id) (conj :EXPIRED)
-      (user-suspended? tx id) (conj :SUSPENDED_USER)
-      (delegated-user-suspended? tx id) (conj :SUSPENDED_DELEGATED_USER)
-      (any-pool-closed? tx id) (conj :POOL_CLOSED)
-      (any-unavailable? tx pool-id id) (conj :UNAVAILABLE))
+    (submitted-order-blockers tx pool-id id)
     [:NOT_SUBMITTED]))
 
 (defn update-purpose!
@@ -322,18 +327,16 @@
   (get-by-id tx pool-id id))
 
 (defn approve!
-  [{{tx :tx pool-id :pool-id user :authenticated-entity} :request} {:keys [id force comment]} _]
-  (when (and force (not (lending-manager? pool-id user)))
-    (throw (ex-info "Only lending managers may force approval" {:status 403})))
+  [{{tx :tx pool-id :pool-id user :authenticated-entity} :request}
+   {:keys [id accepted-blockers comment]} _]
+  (when (and (seq accepted-blockers) (not (lending-manager? pool-id user)))
+    (throw (ex-info "Only lending managers may accept approval blockers" {:status 403})))
   (assert-submitted! tx pool-id id)
-  (when (all-reservations-expired? tx id)
-    (throw (ex-info "All reservations have already ended" {:status 422})))
-  (when (and (not force) (or (user-suspended? tx id) (delegated-user-suspended? tx id)))
-    (throw (ex-info "A suspended user is associated with this order" {:status 422})))
-  (when (and (not force) (any-pool-closed? tx id))
-    (throw (ex-info "Pool is closed on reservation start or end date" {:status 422})))
-  (when (and (not force) (any-unavailable? tx pool-id id))
-    (throw (ex-info "Some reservations are not available" {:status 422})))
+  (let [accepted (disj (set accepted-blockers) :EXPIRED)
+        unaccepted (remove accepted (submitted-order-blockers tx pool-id id))]
+    (when (seq unaccepted)
+      (throw (ex-info (str "Approval blocked by " (str/join ", " (map name unaccepted)))
+                      {:status 422}))))
   (-> (sql/update :orders)
       (sql/set {:state "approved"})
       (sql/where [:= :orders.id id])
