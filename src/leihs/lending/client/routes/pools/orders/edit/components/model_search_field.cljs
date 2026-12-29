@@ -11,6 +11,7 @@
    [leihs.lending.client.components.entities.model-badge :refer [ModelBadge]]
    [leihs.lending.client.lib.hooks :as hooks]
    [leihs.lending.client.lib.roles :refer [use-group-manager?]]
+   [leihs.lending.client.routes.pools.orders.edit.components.availability-info :refer [available-in-period-label]]
    [leihs.lending.client.routes.pools.orders.edit.data :as data]
    [uix.core :as uix :refer [$ defui]]))
 
@@ -31,7 +32,7 @@
         {:keys [availableQuantity totalAvailableQuantity borrowableQuantity]} model
         quantity (or quantity 1)]
     ($ :span {:class-name "inline-flex shrink-0 items-center gap-1 tabular-nums"}
-       ($ NumberWithTooltip {:label (t "orders.edit.available-in-period")}
+       ($ NumberWithTooltip {:label (available-in-period-label t availableQuantity)}
           availableQuantity)
        (when (not= totalAvailableQuantity availableQuantity)
          ($ :span {:class-name (when (>= availableQuantity quantity)

@@ -8,6 +8,14 @@
    [leihs.lending.client.lib.utils :refer [cj]]
    [uix.core :refer [$ defui]]))
 
+(defn available-in-period-label
+  "Tooltip of the quantity available in the period, naming the existing
+   overbooking when it is negative."
+  [t available-quantity]
+  (if (neg? available-quantity)
+    (t "orders.edit.available-in-period-overbooked" (cj {:count (- available-quantity)}))
+    (t "orders.edit.available-in-period")))
+
 (defui ^:private TotalAvailableQuantity
   "Total quantity including other groups in parentheses, when it differs from the
    one available to the user's groups (dimmed when not needed)."
@@ -71,7 +79,7 @@
                   ($ Tooltip
                      ($ TooltipTrigger {:as-child true}
                         ($ TriangleAlert {:class-name "size-4 text-error"}))
-                     ($ TooltipContent (t "orders.edit.pre-existing-overbooking")))
+                     ($ TooltipContent (t "orders.edit.already-overbooked" (cj {:count (- available-quantity)}))))
 
                   (not (neg? difference))
                   ($ StatusIcon {:ok? true})))
@@ -106,7 +114,7 @@
             ($ :span {:class-name "tabular-nums"
                       :data-test-id "line-available-quantity"}
                available-quantity))
-         ($ TooltipContent (t "orders.edit.available-in-period"))))))
+         ($ TooltipContent (available-in-period-label t available-quantity))))))
 
 (defui AvailabilityDetails
   "Total quantity including other groups and the status icon opening the
