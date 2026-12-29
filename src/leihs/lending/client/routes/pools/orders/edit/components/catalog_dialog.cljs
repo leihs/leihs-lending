@@ -141,7 +141,7 @@
                                         :date-range date-range
                                         :available-quantity available-quantity
                                         :row-opts row-opts}))))
-                  (when (and ready? last-ready? (not last-fetching?))
+                  (when (and (not searching?) last-ready? (not last-fetching?))
                     ($ :div {:class-name "flex items-center justify-center gap-4 p-4"}
                        ($ :span {:class-name "text-sm text-muted-foreground"
                                  :data-test-id "catalog-models-count"}
