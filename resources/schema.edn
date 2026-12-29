@@ -12,6 +12,13 @@
   :AvailabilityDateRestrictionEnum {:values [:NON_WORKDAY :HOLIDAY :VISITS_CAPACITY_REACHED]}
   :ApprovalBlockerEnum {:values [:NOT_SUBMITTED :EXPIRED :SUSPENDED_USER :SUSPENDED_DELEGATED_USER :POOL_CLOSED :UNAVAILABLE]}}
 
+ :input-objects
+ {:AvailableForInput {:description "Models with at least `quantity` items available to the user over the whole period."
+                      :fields {:startDate {:type (non-null :Date)}
+                               :endDate {:type (non-null :Date)}
+                               :userId {:type (non-null :UUID)}
+                               :quantity {:type (non-null Int)}}}}
+
  :objects
  {:CurrentUser {:fields {:id {:type (non-null :UUID)}
                          :user {:type (non-null :User) :resolve :user}}}
@@ -177,7 +184,9 @@
   :UserList {:fields {:items {:type (list (non-null :User))}
                       :totalCount {:type (non-null Int)}}}
   :ModelList {:fields {:items {:type (list (non-null :Model))}
-                       :totalCount {:type (non-null Int)}}}
+                       :totalCount {:type Int
+                                    :description "Null with `availableFor`."}
+                       :hasNextPage {:type (non-null Boolean)}}}
   :OrderList {:fields {:items {:type (list (non-null :Order))}
                        :totalCount {:type (non-null Int)}}}
   :ContractList {:fields {:items {:type (list (non-null :Contract))}
@@ -212,6 +221,7 @@
            :args {:term {:type String}
                   :categoryId {:type :UUID
                                :description "Models linked to the category or any of its descendants."}
+                  :availableFor {:type :AvailableForInput}
                   :page {:type Int}
                   :perPage {:type Int}}
            :resolve :models}
