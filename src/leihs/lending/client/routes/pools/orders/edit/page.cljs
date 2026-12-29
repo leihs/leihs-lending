@@ -13,6 +13,7 @@
    ["sonner" :refer [toast]]
    [clojure.string :refer [blank?]]
    [leihs.lending.client.components.entities.user-popover :refer [UserPopover]]
+   [leihs.lending.client.lib.back-link :refer [use-back-url]]
    [leihs.lending.client.lib.post-form :as post-form]
    [leihs.lending.client.lib.urql :as urql]
    [leihs.lending.client.lib.utils :refer [cj jc]]
@@ -41,7 +42,8 @@
         delegated-user (:delegatedUser order)
         purpose (:purpose order)
         submitted? (= (:state order) "SUBMITTED")
-        back! #(navigate (str "/lending/" pool-id "/orders"))
+        back-url (use-back-url (str "/lending/" pool-id "/orders"))
+        back! #(navigate back-url)
 
         [purpose-open? set-purpose-open!] (uix/use-state false)
         [swap-user-open? set-swap-user-open!] (uix/use-state false)

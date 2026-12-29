@@ -222,6 +222,84 @@ feature "Approve order" do
     end
   end
 
+  context "returning to the list after approving on the edit page" do
+    let(:list_path) { "/lending/#{pool.id}/orders?term=Einmalig&size=20" }
+
+    def approve_on_edit_page
+      expect(page).to have_content("Edit order")
+      find("[data-test-id='approve-order']").click
+      expect(page).to have_content("Order approved")
+    end
+
+    scenario "returns to the filtered list the edit page was opened from" do
+      order = create_order
+
+      visit list_path
+      find("tbody tr", text: "Ernst Einmalig").find("[data-test-id='order-actions-menu']").click
+      find("[data-test-id='edit-order']").click
+      expect(page).to have_current_path("/lending/#{pool.id}/orders/#{order.id}")
+      approve_on_edit_page
+
+      expect(page).to have_current_path(list_path)
+      expect(Order[order.id].state).to eq("approved")
+    end
+
+    scenario "returns to the filtered list when opened from the failure dialog" do
+      order = create_order
+      create_competing_order
+
+      visit list_path
+      approve_button_of("Ernst Einmalig").click
+      find("[data-test-id='approve-order-edit']").click
+      expect(page).to have_current_path("/lending/#{pool.id}/orders/#{order.id}")
+      find("[data-test-id='approve-order']").click
+      find("[data-test-id='approve-order-submit']", text: "Approve anyway").click
+      expect(page).to have_content("Order approved")
+
+      expect(page).to have_current_path(list_path)
+    end
+
+    scenario "returns to the orders list when the edit page was opened directly" do
+      order = create_order
+
+      visit "/lending/#{pool.id}/orders/#{order.id}"
+      approve_on_edit_page
+
+      expect(page).to have_current_path("/lending/#{pool.id}/orders")
+    end
+
+    def visit_edit_page_with_back_to(order, back_to)
+      visit "/lending/#{pool.id}/orders/#{order.id}"
+      expect(page).to have_content("Edit order")
+      page.execute_script(
+        "history.replaceState({...history.state, usr: {backTo: arguments[0]}}, '')",
+        back_to
+      )
+      page.refresh
+    end
+
+    scenario "follows a return path within the pool" do
+      order = create_order
+
+      visit_edit_page_with_back_to(order, list_path)
+      approve_on_edit_page
+
+      expect(page).to have_current_path(list_path)
+    end
+
+    ["https://example.com/", "//example.com/", "/\\example.com/", "javascript:alert(1)",
+      "/lending/#{SecureRandom.uuid}/orders", "/lending/POOL/../../admin/"].each do |back_to|
+      scenario "ignores the unsafe return path #{back_to.inspect}" do
+        order = create_order
+
+        visit_edit_page_with_back_to(order, back_to.sub("POOL", pool.id))
+        approve_on_edit_page
+
+        expect(page).to have_current_path("/lending/#{pool.id}/orders")
+      end
+    end
+  end
+
   context "as group manager" do
     let(:signed_in_user) { FactoryBot.create(:user, language_locale: "en-GB") }
     let(:signed_in_role) { "group_manager" }

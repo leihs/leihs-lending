@@ -13,6 +13,7 @@
    ["sonner" :refer [toast]]
    [clojure.string :refer [trim]]
    [leihs.lending.client.components.entities.items-list :refer [ItemsList]]
+   [leihs.lending.client.lib.back-link :refer [use-back-state]]
    [leihs.lending.client.lib.roles :refer [use-group-manager?]]
    [leihs.lending.client.lib.urql :as urql]
    [leihs.lending.client.lib.utils :refer [jc]]
@@ -27,6 +28,7 @@
         show-error! (use-show-error)
         {:keys [pool-id]} (jc (router/useParams))
         revalidator (router/useRevalidator)
+        back-state (use-back-state)
         user (:user order)
         name (str (:firstname user) " " (:lastname user))
         [comment set-comment!] (uix/use-state "")
@@ -133,6 +135,7 @@
                ($ Button {:variant "outline"
                           :asChild true}
                   ($ router/Link {:to edit-url
+                                  :state back-state
                                   :data-test-id "approve-order-edit"}
                      (t "orders.approve-failed-dialog.edit-order"))))
              (when submittable?

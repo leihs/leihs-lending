@@ -14,6 +14,7 @@
    [clojure.string :refer [lower-case]]
    [leihs.lending.client.components.entities.items-popover :refer [ItemsPopover]]
    [leihs.lending.client.components.entities.user-popover :refer [UserPopover]]
+   [leihs.lending.client.lib.back-link :refer [use-back-state]]
    [leihs.lending.client.lib.date-utils :refer [date-time-from-iso format-date duration-days]]
    [leihs.lending.client.lib.roles :refer [use-group-manager?]]
    [leihs.lending.client.lib.urql :as urql]
@@ -31,6 +32,7 @@
         {:keys [pool-id]} (jc (router/useParams))
         revalidator (router/useRevalidator)
         edit-url (str "/lending/" pool-id "/orders/" (:id order))
+        back-state (use-back-state)
         user (:user order)
         name (str (:firstname user) " " (:lastname user))
         state (:state order)
@@ -149,6 +151,7 @@
                      ($ DropdownMenuContent {:align "end" :class-name "min-w-48"}
                         ($ DropdownMenuItem {:asChild true}
                            ($ router/Link {:to edit-url
+                                           :state back-state
                                            :data-test-id "edit-order"}
                               (t "orders.actions.edit")))
                         ($ DropdownMenuItem {:onSelect #(set-reject-open! true)}

@@ -359,25 +359,75 @@
     FEATURE_NAME: "Approve order approving with comment on the edit page 02"
     FEATURE: './spec/features/orders/approve_spec.rb[1:10:2]'
 './spec/features/orders/approve_spec.rb[1:11:1]':
+  name: "Approve order returning to the list after approving on the edit page 01"
+  environment_variables:
+    FEATURE_NAME: "Approve order returning to the list after approving on the edit page 01"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:11:1]'
+'./spec/features/orders/approve_spec.rb[1:11:2]':
+  name: "Approve order returning to the list after approving on the edit page 02"
+  environment_variables:
+    FEATURE_NAME: "Approve order returning to the list after approving on the edit page 02"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:11:2]'
+'./spec/features/orders/approve_spec.rb[1:11:3]':
+  name: "Approve order returning to the list after approving on the edit page 03"
+  environment_variables:
+    FEATURE_NAME: "Approve order returning to the list after approving on the edit page 03"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:11:3]'
+'./spec/features/orders/approve_spec.rb[1:11:4]':
+  name: "Approve order returning to the list after approving on the edit page 04"
+  environment_variables:
+    FEATURE_NAME: "Approve order returning to the list after approving on the edit page 04"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:11:4]'
+'./spec/features/orders/approve_spec.rb[1:11:5]':
+  name: "Approve order returning to the list after approving on the edit page 05"
+  environment_variables:
+    FEATURE_NAME: "Approve order returning to the list after approving on the edit page 05"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:11:5]'
+'./spec/features/orders/approve_spec.rb[1:11:6]':
+  name: "Approve order returning to the list after approving on the edit page 06"
+  environment_variables:
+    FEATURE_NAME: "Approve order returning to the list after approving on the edit page 06"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:11:6]'
+'./spec/features/orders/approve_spec.rb[1:11:7]':
+  name: "Approve order returning to the list after approving on the edit page 07"
+  environment_variables:
+    FEATURE_NAME: "Approve order returning to the list after approving on the edit page 07"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:11:7]'
+'./spec/features/orders/approve_spec.rb[1:11:8]':
+  name: "Approve order returning to the list after approving on the edit page 08"
+  environment_variables:
+    FEATURE_NAME: "Approve order returning to the list after approving on the edit page 08"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:11:8]'
+'./spec/features/orders/approve_spec.rb[1:11:9]':
+  name: "Approve order returning to the list after approving on the edit page 09"
+  environment_variables:
+    FEATURE_NAME: "Approve order returning to the list after approving on the edit page 09"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:11:9]'
+'./spec/features/orders/approve_spec.rb[1:11:10]':
+  name: "Approve order returning to the list after approving on the edit page 10"
+  environment_variables:
+    FEATURE_NAME: "Approve order returning to the list after approving on the edit page 10"
+    FEATURE: './spec/features/orders/approve_spec.rb[1:11:10]'
+'./spec/features/orders/approve_spec.rb[1:12:1]':
   name: "Approve order as group manager 01"
   environment_variables:
     FEATURE_NAME: "Approve order as group manager 01"
-    FEATURE: './spec/features/orders/approve_spec.rb[1:11:1]'
-'./spec/features/orders/approve_spec.rb[1:12:1]':
+    FEATURE: './spec/features/orders/approve_spec.rb[1:12:1]'
+'./spec/features/orders/approve_spec.rb[1:13:1]':
   name: "Approve order with reservations in the past 01"
   environment_variables:
     FEATURE_NAME: "Approve order with reservations in the past 01"
-    FEATURE: './spec/features/orders/approve_spec.rb[1:12:1]'
-'./spec/features/orders/approve_spec.rb[1:12:2]':
+    FEATURE: './spec/features/orders/approve_spec.rb[1:13:1]'
+'./spec/features/orders/approve_spec.rb[1:13:2]':
   name: "Approve order with reservations in the past 02"
   environment_variables:
     FEATURE_NAME: "Approve order with reservations in the past 02"
-    FEATURE: './spec/features/orders/approve_spec.rb[1:12:2]'
-'./spec/features/orders/approve_spec.rb[1:12:3]':
+    FEATURE: './spec/features/orders/approve_spec.rb[1:13:2]'
+'./spec/features/orders/approve_spec.rb[1:13:3]':
   name: "Approve order with reservations in the past 03"
   environment_variables:
     FEATURE_NAME: "Approve order with reservations in the past 03"
-    FEATURE: './spec/features/orders/approve_spec.rb[1:12:3]'
+    FEATURE: './spec/features/orders/approve_spec.rb[1:13:3]'
 './spec/features/orders/catalog_spec.rb[1:1]':
   name: "Order catalog dialog 01"
   environment_variables:
