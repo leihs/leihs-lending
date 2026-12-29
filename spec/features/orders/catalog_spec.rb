@@ -169,6 +169,25 @@ feature "Order catalog dialog" do
     expect(dialog).not_to have_css("[data-test-id='catalog-load-more']")
   end
 
+  scenario "loads further available models on demand" do
+    2.times { create_reservation(camera) }
+    (1..27).each { |i| lendable_model(format("Kabel %02d", i), [2, 4, 6, 8, 10].include?(i) ? 1 : 2) }
+
+    visit_edit_page
+    dialog = open_swap_model_dialog(camera)
+    filter_models(dialog, "Kabel")
+    show_only_available_models(dialog)
+    expect(dialog).to have_css("[data-test-id='catalog-model']", count: 20)
+    expect(dialog).not_to have_css("[data-test-id='catalog-model'][data-unavailable='true']")
+    expect(dialog.find("[data-test-id='catalog-models-count']")).to have_content(/^20 models$/)
+
+    dialog.find("[data-test-id='catalog-load-more']").click
+    expect(dialog).to have_css("[data-test-id='catalog-model']", count: 22)
+    expect(dialog).not_to have_css("[data-test-id='catalog-model'][data-unavailable='true']")
+    expect(dialog.find("[data-test-id='catalog-models-count']")).to have_content(/^22 models$/)
+    expect(dialog).not_to have_css("[data-test-id='catalog-load-more']")
+  end
+
   scenario "cancelling the swap leaves the line untouched" do
     create_reservation(camera)
     lendable_model("Stativ")

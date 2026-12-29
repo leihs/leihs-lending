@@ -346,10 +346,12 @@
 
 (def catalog-models-query
   "query ($term: String, $categoryId: UUID, $page: Int, $perPage: Int,
-          $startDate: Date!, $endDate: Date!, $userId: UUID!) {
+          $startDate: Date!, $endDate: Date!, $userId: UUID!,
+          $availableFor: AvailableForInput) {
      models(term: $term, categoryId: $categoryId, page: $page,
-            perPage: $perPage) {
+            perPage: $perPage, availableFor: $availableFor) {
        totalCount
+       hasNextPage
        items {
          id
          name
@@ -370,9 +372,15 @@
 
 (defn use-catalog-models
   "Page `page` (1-based, `catalog-page-size` models) of the `category` (with its
-   descendants) matching `term`, as `{:items :total-count}`, with the models'
-   availability over the date range for the user."
-  [term category page {:keys [start-date end-date user-id]} enabled?]
+   descendants) matching `term`, with the models' availability over the date
+   range for the user. With `available-quantity`, only models having that many
+   items available.
+
+   Returns `:data` as a map:
+   - `:items`
+   - `:has-next-page?`
+   - `:total-count` nil with `available-quantity`"
+  [term category page {:keys [start-date end-date user-id]} available-quantity enabled?]
   (-> (urql/use-lazy-query catalog-models-query
                            {:term term
                             :categoryId (:id category)
@@ -380,13 +388,19 @@
                             :perPage catalog-page-size
                             :startDate start-date
                             :endDate end-date
-                            :userId user-id}
+                            :userId user-id
+                            :availableFor (when available-quantity
+                                            {:startDate start-date
+                                             :endDate end-date
+                                             :userId user-id
+                                             :quantity available-quantity})}
                            enabled?)
       (update :data (fn [{:keys [models]}]
                       (when models
                         {:items (mapv #(-> (dissoc % :periodAvailability)
                                            (merge (:periodAvailability %)))
                                       (:items models))
+                         :has-next-page? (:hasNextPage models)
                          :total-count (:totalCount models)})))))
 
 (def create-model-reservation-mutation

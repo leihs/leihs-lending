@@ -468,6 +468,11 @@
   environment_variables:
     FEATURE_NAME: "Order catalog dialog 07"
     FEATURE: './spec/features/orders/catalog_spec.rb[1:7]'
+'./spec/features/orders/catalog_spec.rb[1:8]':
+  name: "Order catalog dialog 08"
+  environment_variables:
+    FEATURE_NAME: "Order catalog dialog 08"
+    FEATURE: './spec/features/orders/catalog_spec.rb[1:8]'
 './spec/features/orders/edit_spec.rb[1:1]':
   name: "Edit order 01"
   environment_variables:

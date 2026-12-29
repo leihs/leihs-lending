@@ -172,7 +172,9 @@
       "select": "Select",
       "subcategories": "Subcategories of {{name}}",
       "load-more": "Load more",
-      "models-count": "{{loaded}} of {{total}} models"
+      "models-count": "{{loaded}} of {{total}} models",
+      "models-loaded_one": "{{count}} model",
+      "models-loaded_other": "{{count}} models"
     },
     "swap-user-dialog": {
       "description": "Hand the order over to another user or delegation",

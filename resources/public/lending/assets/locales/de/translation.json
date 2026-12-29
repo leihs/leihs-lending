@@ -172,7 +172,9 @@
       "select": "Auswählen",
       "subcategories": "Unterkategorien von {{name}}",
       "load-more": "Mehr laden",
-      "models-count": "{{loaded}} von {{total}} Modellen"
+      "models-count": "{{loaded}} von {{total}} Modellen",
+      "models-loaded_one": "{{count}} Modell",
+      "models-loaded_other": "{{count}} Modelle"
     },
     "swap-user-dialog": {
       "description": "Bestellung an eine andere Person oder Delegation übergeben",
