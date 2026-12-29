@@ -5,7 +5,6 @@
    ["@@/dialog" :refer [Dialog DialogClose DialogContent DialogDescription
                         DialogFooter DialogHeader DialogTitle]]
    ["@@/label" :refer [Label]]
-   ["@@/spinner" :refer [Spinner]]
    ["@@/textarea" :refer [Textarea]]
    ["lucide-react" :refer [TriangleAlert]]
    ["react-i18next" :refer [useTranslation]]
@@ -23,7 +22,9 @@
    [uix.core :as uix :refer [$ defui]]))
 
 (defui ApproveDialog
-  [{:keys [order open? set-open! failed? edit-url on-success]}]
+  "Approves the order, showing what blocks it. Opens once its data is loaded;
+   `on-loading-change` is called with whether it is still loading."
+  [{:keys [order open? set-open! failed? edit-url on-success on-loading-change]}]
   (let [[t] (useTranslation)
         show-error! (use-show-error)
         {:keys [pool-id]} (jc (router/useParams))
@@ -34,15 +35,17 @@
         [comment set-comment!] (uix/use-state "")
         [approving? set-approving!] (uix/use-state false)
         [refused? set-refused!] (uix/use-state false)
+        [loaded? set-loaded!] (uix/use-state false)
         after-failure? (boolean (or failed? refused?))
         {{:keys [blockers items]} :data
          ready? :ready?
          error? :error?
          fetching? :fetching?
          refetch! :refetch!} (data/use-approval (:id order) open?)
+        loading? (and open? (not loaded?))
         checking? (or (not ready?) fetching?)
         unforceable (some #(when (contains? blockers %) %) ["NOT_SUBMITTED" "EXPIRED"])
-        force? (and (not checking?) (boolean (seq blockers)))
+        force? (and ready? (boolean (seq blockers)))
         may-force? (not (use-group-manager?))
         submittable? (not (or error?
                               unforceable
@@ -70,7 +73,18 @@
                                     (show-error! error))))
                        (p/finally (fn [_ _] (set-approving! false)))))]
 
-    ($ Dialog {:open open? :on-open-change close!}
+    (uix/use-effect
+     (fn []
+       (cond
+         (not open?) (set-loaded! false)
+         (and ready? (not fetching?)) (set-loaded! true)))
+     [open? ready? fetching?])
+
+    (uix/use-effect
+     (fn [] (when on-loading-change (on-loading-change loading?)))
+     [on-loading-change loading?])
+
+    ($ Dialog {:open (and open? loaded?) :on-open-change close!}
        ($ DialogContent {:class-name "sm:max-w-[780px]"
                          :data-test-id "approve-order-dialog"}
 
@@ -80,7 +94,7 @@
 
           ($ :div {:class-name "grid gap-4"}
 
-             (when (and (not checking?) (not error?) force?)
+             (when (and (not error?) force?)
                ($ Alert {:variant "destructive"
                          :data-test-id "approve-order-blockers"}
                   ($ TriangleAlert)
@@ -103,17 +117,9 @@
              ($ :div
                 ($ :div {:class-name "font-semibold text-sm mb-2"}
                    (t "components.entities.items.title"))
-                (cond
-                  error?
+                (if error?
                   ($ :div {:class-name "text-sm text-error"}
                      (t "common.load-error"))
-
-                  (not ready?)
-                  ($ :div {:class-name "flex justify-center rounded-md border p-4"
-                           :aria-busy true}
-                     ($ Spinner))
-
-                  :else
                   ($ ItemsList {:items items})))
 
              (when submittable?

@@ -33,10 +33,10 @@
         blocked? (and unavailable? group-manager?)
         select-button ($ Button {:variant "outline"
                                  :disabled (or current? disabled? blocked?)
+                                 :loading busy?
                                  :title (when current? (t "orders.catalog-dialog.current-model"))
                                  :data-test-id "catalog-model-select"
                                  :onClick #(on-select model)}
-                         (when busy? ($ Spinner))
                          (t "orders.catalog-dialog.select"))]
     ($ TableRow {:class-name "bg-muted/60 hover:bg-muted border-muted-foreground/20 [&>td]:py-1"
                  :data-test-id "catalog-model"

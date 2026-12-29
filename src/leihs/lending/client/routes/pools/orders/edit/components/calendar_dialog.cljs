@@ -4,7 +4,6 @@
    ["@@/dialog" :refer [Dialog DialogClose DialogContent DialogDescription
                         DialogFooter DialogHeader DialogTitle]]
    ["@@/input" :refer [Input]]
-   ["@@/spinner" :refer [Spinner]]
    ["date-fns" :as date-fns]
    ["react-i18next" :refer [useTranslation]]
    ["react-router" :as router]
@@ -223,7 +222,7 @@
                 ($ Button {:type "button" :variant "outline"} (t "common.cancel")))
              ($ Button {:type "button"
                         :data-test-id "calendar-save"
-                        :disabled (or saving? (nil? start-date) (nil? end-date) blocked?)
+                        :disabled (or (nil? start-date) (nil? end-date) blocked?)
+                        :loading saving?
                         :onClick save!}
-                (when saving? ($ Spinner))
                 (t "orders.calendar.save")))))))

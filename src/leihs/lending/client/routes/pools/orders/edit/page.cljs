@@ -51,6 +51,7 @@
         [approve-open? set-approve-open!] (uix/use-state false)
         [approve-failed? set-approve-failed!] (uix/use-state false)
         [approving? set-approving!] (uix/use-state false)
+        [approve-loading? set-approve-loading!] (uix/use-state false)
         approve! (fn []
                    (set-approving! true)
                    (-> (data/approve-order! pool-id (:id order))
@@ -156,7 +157,7 @@
                    (t "orders.edit.reject"))
                 ($ ButtonGroup
                    ($ Button {:variant "success"
-                              :disabled approving?
+                              :loading (or approving? approve-loading?)
                               :data-test-id "approve-order"
                               :onClick approve!}
                       (t "orders.edit.approve"))
@@ -234,7 +235,8 @@
                          :open? approve-open?
                          :set-open! set-approve-open!
                          :failed? approve-failed?
-                         :on-success back!})
+                         :on-success back!
+                         :on-loading-change set-approve-loading!})
        ($ CalendarDialog {:order order
                           :lines (or calendar-lines [])
                           :open? (boolean (seq calendar-lines))

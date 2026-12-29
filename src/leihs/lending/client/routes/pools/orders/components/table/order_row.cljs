@@ -47,6 +47,7 @@
         [reject-open? set-reject-open!] (uix/use-state false)
         [approving? set-approving!] (uix/use-state false)
         [approve-failed-open? set-approve-failed-open!] (uix/use-state false)
+        [approve-loading? set-approve-loading!] (uix/use-state false)
         approve! (fn []
                    (set-approving! true)
                    (-> (data/approve-order! pool-id (:id order))
@@ -134,7 +135,7 @@
                ($ ButtonGroup {:class-name "w-full"}
                   ($ Button {:variant "outline"
                              :class-name "flex-1"
-                             :disabled approving?
+                             :loading (or approving? approve-loading?)
                              :data-test-id "approve-order"
                              :onClick approve!}
                      (if to-be-verified
@@ -164,7 +165,8 @@
                                     :open? approve-failed-open?
                                     :set-open! set-approve-failed-open!
                                     :failed? true
-                                    :edit-url edit-url}))
+                                    :edit-url edit-url
+                                    :on-loading-change set-approve-loading!}))
 
                (and (= state "APPROVED") group-manager?)
                ($ Button {:class-name "w-full"
