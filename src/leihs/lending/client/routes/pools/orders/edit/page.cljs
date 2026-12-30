@@ -13,6 +13,7 @@
    ["sonner" :refer [toast]]
    [clojure.string :refer [blank?]]
    [leihs.lending.client.components.entities.user-popover :refer [UserPopover]]
+   [leihs.lending.client.lib.back-link :refer [use-back-url]]
    [leihs.lending.client.lib.post-form :as post-form]
    [leihs.lending.client.lib.urql :as urql]
    [leihs.lending.client.lib.utils :refer [cj jc]]
@@ -30,6 +31,17 @@
    [promesa.core :as p]
    [uix.core :as uix :refer [$ defui]]))
 
+(defn- previous-quantities
+  "Line key to the quantity each line held before `added-ids` were added to
+   it, for the lines that held any."
+  [lines added-ids]
+  (into {}
+        (for [line lines
+              :let [before (- (:quantity line)
+                              (count (filter added-ids (:reservationIds line))))]
+              :when (pos? before)]
+          [(line-key line) before])))
+
 (defui page []
   (let [[t] (useTranslation)
         show-error! (use-show-error)
@@ -41,7 +53,8 @@
         delegated-user (:delegatedUser order)
         purpose (:purpose order)
         submitted? (= (:state order) "SUBMITTED")
-        back! #(navigate (str "/lending/" pool-id "/orders"))
+        back-url (use-back-url (str "/lending/" pool-id "/orders"))
+        back! #(navigate back-url)
 
         [purpose-open? set-purpose-open!] (uix/use-state false)
         [swap-user-open? set-swap-user-open!] (uix/use-state false)
@@ -49,6 +62,7 @@
         [approve-open? set-approve-open!] (uix/use-state false)
         [approve-failed? set-approve-failed!] (uix/use-state false)
         [approving? set-approving!] (uix/use-state false)
+        [approve-loading? set-approve-loading!] (uix/use-state false)
         approve! (fn []
                    (set-approving! true)
                    (-> (data/approve-order! pool-id (:id order))
@@ -68,6 +82,8 @@
         lines (:reservationLines order)
         add-dates (use-dates lines)
         [selected set-selected!] (uix/use-state #{})
+        selected-lines (filterv #(contains? selected (line-key %)) lines)
+        selected-ids #(mapcat :reservationIds selected-lines)
         toggle! (fn [line-key on?]
                   (set-selected! #((if on? conj disj) % line-key)))
         toggle-many! (fn [line-keys on?]
@@ -75,32 +91,69 @@
         [calendar-lines set-calendar-lines!] (uix/use-state nil)
         open-calendar! (fn [lines] (set-calendar-lines! (vec lines)))
         revalidator (router/useRevalidator)
-        saved! (fn []
-                 ;; saved lines come back with new reservation ids
-                 (set-selected! #{})
-                 (.revalidate revalidator))
+        [pending set-pending!] (uix/use-state nil)
+        [post-add set-post-add!] (uix/use-state nil)
+        [undoing? set-undoing!] (uix/use-state false)
+        latest-lines (uix/use-ref lines)
+        _ (reset! latest-lines lines)
+        reload! (fn [select-ids added-ids]
+                  (set-post-add! nil)
+                  (set-pending! {:stale-lines @latest-lines
+                                 :select-ids (set select-ids)
+                                 :added-ids (set added-ids)})
+                  (.revalidate revalidator))
+        _ (uix/use-effect
+           (fn []
+             (when (and pending (not (identical? lines (:stale-lines pending))))
+               (let [{:keys [select-ids added-ids]} pending
+                     select-lines (filter #(some select-ids (:reservationIds %)) lines)
+                     before (when (seq added-ids)
+                              (previous-quantities select-lines added-ids))]
+                 (set-pending! nil)
+                 (set-selected! (set (map line-key select-lines)))
+                 (when (seq before)
+                   (let [increases (for [line select-lines
+                                         :when (contains? before (line-key line))]
+                                     (- (:quantity line) (get before (line-key line))))]
+                     (set-post-add! {:added-ids added-ids
+                                     :before before
+                                     :increase (when (apply = increases) (first increases))}))))))
+           [pending lines])
+        undo-add! (fn []
+                    (set-undoing! true)
+                    (-> (edit-data/delete-reservations! pool-id (vec (:added-ids post-add)))
+                        (p/then (fn [_]
+                                  (.. toast (success (t "orders.edit.merged-into-existing.undone")))
+                                  (reload! [] nil)))
+                        (p/catch show-error!)
+                        (p/finally (fn [_ _] (set-undoing! false)))))
+        added! (fn [reservation-ids]
+                 (if (seq reservation-ids)
+                   (reload! reservation-ids reservation-ids)
+                   (reload! (selected-ids) nil)))
+        saved! (fn [new-ids]
+                 (let [edited-ids (set (mapcat :reservationIds calendar-lines))
+                       edited-selected? (some #(contains? selected (line-key %)) calendar-lines)]
+                   (reload! (cond-> (remove edited-ids (selected-ids))
+                              edited-selected? (concat new-ids))
+                            nil)))
         [swap-model-line set-swap-model-line!] (uix/use-state nil)
         [swap-model-open? set-swap-model-open!] (uix/use-state false)
         open-swap-model! (fn [line]
                            (set-swap-model-line! line)
                            (set-swap-model-open! true))
         swap-model! (fn [model]
-                      (p/let [{:keys [startDate endDate]} swap-model-line
-                              _ (edit-data/update-lines! pool-id order [swap-model-line]
-                                                         {:start-date startDate
-                                                          :end-date endDate
-                                                          :model-id (:id model)})]
+                      (p/let [_ (edit-data/swap-model! pool-id swap-model-line (:id model))]
                         (.. toast (success (t "orders.edit.model-swapped" (cj {:name (:name model)}))))
-                        (set-selected! #(disj % (line-key swap-model-line)))
-                        (.revalidate revalidator)))
-        selected-lines (filterv #(contains? selected (line-key %)) lines)
+                        (reload! (selected-ids) nil)))
         print-selection! #(post-form/open-in-new-tab!
                            (str "/lending/" pool-id "/reservations/value-list")
-                           (for [id (mapcat :reservationIds selected-lines)]
+                           (for [id (selected-ids)]
                              ["ids" id]))
         delete-lines! (fn [to-delete]
                         (-> (edit-data/delete-lines! pool-id to-delete)
                             (p/then (fn [_]
+                                      (set-post-add! nil)
                                       (set-selected! #(apply disj % (map line-key to-delete)))
                                       (.revalidate revalidator)))
                             (p/catch show-error!)))]
@@ -158,7 +211,7 @@
                    (t "orders.edit.reject"))
                 ($ ButtonGroup
                    ($ Button {:variant "success"
-                              :disabled approving?
+                              :loading (or approving? approve-loading?)
                               :data-test-id "approve-order"
                               :onClick approve!}
                       (t "orders.edit.approve"))
@@ -184,7 +237,7 @@
 
                 ($ AddReservationForm {:order order
                                        :dates add-dates
-                                       :on-added #(.revalidate revalidator)})
+                                       :on-added added!})
 
                 ($ ButtonGroup
                    ($ Button {:disabled (empty? selected)
@@ -210,8 +263,32 @@
                                             :data-test-id "delete-selection"}
                             (t "orders.edit.delete-selection"))))))
 
+             (when-let [{:keys [before increase]} post-add]
+               ($ Alert {:class-name (str "items-center border-amber-300 bg-amber-50 text-amber-900 [&>svg]:translate-y-0"
+                                          " dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200")
+                         :data-test-id "post-add"}
+                  ($ TriangleAlert)
+                  ($ :div {:class-name "col-start-2 flex flex-wrap items-center justify-between gap-2"}
+                     ($ :span
+                        (if increase
+                          (t "orders.edit.merged-into-existing.text-increase"
+                             (cj {:count (count before) :increase increase}))
+                          (t "orders.edit.merged-into-existing.text"
+                             (cj {:count (count before)}))))
+                     ($ :div {:class-name "flex gap-2"}
+                        ($ Button {:variant "outline"
+                                   :loading undoing?
+                                   :data-test-id "post-add-undo"
+                                   :onClick undo-add!}
+                           (t "orders.edit.merged-into-existing.undo"))
+                        ($ Button {:disabled undoing?
+                                   :data-test-id "post-add-keep"
+                                   :onClick #(set-post-add! nil)}
+                           (t "orders.edit.merged-into-existing.keep"))))))
+
              ($ ReservationLines {:lines lines
                                   :selected selected
+                                  :merged (:before post-add)
                                   :toggle! toggle!
                                   :toggle-many! toggle-many!
                                   :applied-range (:range add-dates)
@@ -232,12 +309,12 @@
                         :set-open! set-reject-open!
                         :use-items data/use-items
                         :on-success back!})
-       ($ ApproveDialog {:order (assoc order :endDate (last (sort (keep :endDate lines))))
+       ($ ApproveDialog {:order order
                          :open? approve-open?
                          :set-open! set-approve-open!
-                         :use-items data/use-items
                          :failed? approve-failed?
-                         :on-success back!})
+                         :on-success back!
+                         :on-loading-change set-approve-loading!})
        ($ CalendarDialog {:order order
                           :lines (or calendar-lines [])
                           :open? (boolean (seq calendar-lines))

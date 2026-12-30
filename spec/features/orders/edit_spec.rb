@@ -276,7 +276,9 @@ feature "Edit order" do
 
     expect(page).not_to have_css("[data-test-id='calendar-dialog']")
     expect(page).to have_content(date_range_text(next_monday + 2, next_monday + 3))
-    expect(find("[data-test-id='edit-selection']")).to have_content("0")
+    expect(find("[data-test-id='edit-selection']")).to have_content("2")
+    expect(line_of(camera)).to have_css("[data-test-id='select-line'][data-state='checked']")
+    expect(line_of(tripod)).to have_css("[data-test-id='select-line'][data-state='checked']")
 
     [[camera, 2], [tripod, 1]].each do |model, quantity|
       reservations = reservations_of(model)
@@ -284,6 +286,32 @@ feature "Edit order" do
       expect(reservations.map(&:start_date)).to all(eq(next_monday + 2))
       expect(reservations.map(&:end_date)).to all(eq(next_monday + 3))
     end
+  end
+
+  scenario "shows the total availability incl. other groups and how to fulfil the line from them" do
+    create(:item, leihs_model: camera, inventory_pool: pool, owner: pool)
+    group = create(:entitlement_group, inventory_pool: pool)
+    create(:entitlement, leihs_model: camera, entitlement_group: group, quantity: 1)
+    2.times { create_reservation(camera) }
+    create_reservation(tripod)
+
+    visit_edit_page
+
+    camera_line = line_of(camera)
+    expect(camera_line.find("[data-test-id='line-available-quantity']")).to have_content(/^1$/)
+    expect(camera_line.find("[data-test-id='line-total-available-quantity']")).to have_content(/^\(2\)$/)
+    expect(camera_line).to have_css("[data-test-id='line-availability-status'][data-status='other-groups']")
+
+    tripod_line = line_of(tripod)
+    expect(tripod_line.find("[data-test-id='line-available-quantity']")).to have_content(/^1$/)
+    expect(tripod_line).not_to have_css("[data-test-id='line-total-available-quantity']")
+    expect(tripod_line).to have_css("[data-test-id='line-availability-status'][data-status='ok']")
+
+    camera_line.find("[data-test-id='line-availability-status']").click
+    popover = find("[data-slot='popover-content']")
+    expect(popover).to have_content(/Missing\s*1/)
+    expect(popover.find("[data-test-id='line-other-groups-info']"))
+      .to have_content("Can be fulfilled by taking 1 item from other groups.")
   end
 
   scenario "merges the selected lines of a model and shows their availability over the picked range" do
@@ -528,6 +556,78 @@ feature "Edit order" do
     expect(cameras.first.end_date).to eq(next_monday + 4)
     expect(cameras.first.status).to eq("submitted")
     expect(cameras.first.user_id).to eq(borrower.id)
+  end
+
+  scenario "adds a template found by the search field" do
+    create_reservation(tripod)
+    template = create(:template, name: "Kamera-Set", inventory_pool: pool)
+    ModelLink.create(model_group_id: template.id, model_id: camera.id, quantity: 2)
+
+    visit_edit_page
+    search_model("Kamera-Set")
+    find("[data-test-id='model-search-item']", text: "Kamera-Set").click
+
+    expect(page).to have_content("Kamera-Set added")
+    expect(line_of(camera).find("[data-test-id='line-quantity']")).to have_content(%r{^2$})
+    expect(find("[data-test-id='new-reservation-term']").value).to eq("")
+    expect(line_of(camera)).to have_css("[data-test-id='select-line'][data-state='checked']")
+    expect(line_of(tripod)).to have_css("[data-test-id='select-line'][data-state='unchecked']")
+
+    cameras = reservations_of(camera)
+    expect(cameras.size).to eq(2)
+    expect(cameras).to all(have_attributes(start_date: next_monday,
+      end_date: next_monday + 4, status: "submitted", user_id: borrower.id))
+  end
+
+  scenario "adding a template to an existing line tells what was there before" do
+    create_reservation(camera)
+    create_reservation(tripod)
+    template = create(:template, name: "Kamera-Set", inventory_pool: pool)
+    ModelLink.create(model_group_id: template.id, model_id: camera.id, quantity: 2)
+
+    visit_edit_page
+    search_model("Kamera-Set")
+    find("[data-test-id='model-search-item']", text: "Kamera-Set").click
+
+    expect(find("[data-test-id='post-add']")).to have_content(
+      "The marked model was already in the order, its quantity was increased by 2"
+    )
+    expect(line_of(camera)).to have_css("[data-test-id='merged-into-existing']",
+      text: "1 was already in the order")
+    expect(line_of(tripod)).not_to have_css("[data-test-id='merged-into-existing']")
+    expect(line_of(camera).find("[data-test-id='line-quantity']")).to have_content(%r{^3$})
+    expect(line_of(camera)).to have_css("[data-test-id='select-line'][data-state='checked']")
+    expect(line_of(tripod)).to have_css("[data-test-id='select-line'][data-state='unchecked']")
+
+    find("[data-test-id='post-add-keep']").click
+
+    expect(page).not_to have_css("[data-test-id='post-add']")
+    expect(page).not_to have_css("[data-test-id='merged-into-existing']")
+    expect(line_of(camera).find("[data-test-id='line-quantity']")).to have_content(%r{^3$})
+    expect(reservations_of(camera).size).to eq(3)
+  end
+
+  scenario "undoes a template added to an existing line" do
+    create_reservation(camera)
+    flash = lendable_model("Blitz")
+    template = create(:template, name: "Kamera-Set", inventory_pool: pool)
+    ModelLink.create(model_group_id: template.id, model_id: camera.id, quantity: 2)
+    ModelLink.create(model_group_id: template.id, model_id: flash.id, quantity: 1)
+
+    visit_edit_page
+    search_model("Kamera-Set")
+    find("[data-test-id='model-search-item']", text: "Kamera-Set").click
+    expect(line_of(camera).find("[data-test-id='line-quantity']")).to have_content(%r{^3$})
+    expect(line_of(flash)).to be_present
+
+    find("[data-test-id='post-add-undo']").click
+
+    expect(page).to have_content("Template removed again")
+    expect(page).not_to have_css("[data-test-id='post-add']")
+    expect(page).to have_css("[data-test-id='reservation-line']", count: 1)
+    expect(line_of(camera).find("[data-test-id='line-quantity']")).to have_content(%r{^1$})
+    expect(reservations_of(camera).size).to eq(1)
+    expect(reservations_of(flash)).to be_empty
   end
 
   scenario "adding a model of an existing line raises its quantity" do

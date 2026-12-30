@@ -231,28 +231,50 @@
 
 (defn update-lines!
   "Replaces the reservations of the order's `lines` by ones over the new date
-   range — `quantity` per line if given, else the line's own quantity, and of
-   `model-id` if given, else the line's own model. Runs as one request and thus
-   one transaction."
-  [pool-id order lines {:keys [start-date end-date quantity model-id]}]
-  (let [model-of #(or model-id (get-in % [:model :id]))
+   range — `quantity` per line if given, else the line's own quantity. Runs as
+   one request and thus one transaction. Resolves to the new reservation ids."
+  [pool-id order lines {:keys [start-date end-date quantity]}]
+  (let [model-of #(get-in % [:model :id])
         model-ids (vec (distinct (map model-of lines)))
         var-names (mapv #(str "modelId" %) (range (count model-ids)))
         var-of (zipmap model-ids var-names)
         model-vars (for [line lines
                          _ (range (or quantity (:quantity line)))]
                      (var-of (model-of line)))]
-    (urql/run-mutation (urql/make-pool-client pool-id)
-                       (update-lines-mutation var-names model-vars)
-                       (merge {:orderId (:id order)
-                               :userId (get-in order [:user :id])
-                               :startDate start-date
-                               :endDate end-date
-                               :ids (vec (mapcat :reservationIds lines))}
-                              (zipmap (map keyword var-names) model-ids)))))
+    (p/let [data (urql/run-mutation (urql/make-pool-client pool-id)
+                                    (update-lines-mutation var-names model-vars)
+                                    (merge {:orderId (:id order)
+                                            :userId (get-in order [:user :id])
+                                            :startDate start-date
+                                            :endDate end-date
+                                            :ids (vec (mapcat :reservationIds lines))}
+                                           (zipmap (map keyword var-names) model-ids)))]
+      (keep #(:id (val %)) data))))
+
+(def swap-model-mutation
+  "mutation ($ids: [UUID!]!, $modelId: UUID!) {
+     swapModel(ids: $ids, modelId: $modelId) {
+       id
+     }
+   }")
+
+(defn swap-model!
+  "Sets the model of the `line`'s reservations to `model-id`."
+  [pool-id line model-id]
+  (urql/run-mutation (urql/make-pool-client pool-id)
+                     swap-model-mutation
+                     {:ids (:reservationIds line)
+                      :modelId model-id}))
 
 (def model-search-query
-  "query ($term: String!, $startDate: Date!, $endDate: Date!, $userId: UUID!) {
+  "query ($term: String!, $startDate: Date!, $endDate: Date!, $userId: UUID!,
+          $withTemplates: Boolean!) {
+     templates(term: $term) @include(if: $withTemplates) {
+       items {
+         id
+         name
+       }
+     }
      models(term: $term) {
        items {
          id
@@ -269,22 +291,17 @@
      }
    }")
 
-(defn- stub-templates
-  "STUB: one fake template per search term, until the backend provides them."
-  [term]
-  [{:id (str "stub-template-" term)
-    :name (str "Vorlage «" term "» (stub)")}])
-
 (defn use-model-search
   "Models and templates matching `term`, as groups `{:label :items}` for the
    search field of the add-reservation form. Models carry their availability
-   over the date range for the user."
-  [term {:keys [start-date end-date user-id]} enabled?]
+   over the date range for the user. Templates only `with-templates?`."
+  [term {:keys [start-date end-date user-id]} with-templates? enabled?]
   (let [{:keys [data] :as result} (urql/use-lazy-query model-search-query
                                                        {:term term
                                                         :startDate start-date
                                                         :endDate end-date
-                                                        :userId user-id}
+                                                        :userId user-id
+                                                        :withTemplates (boolean with-templates?)}
                                                        enabled?)]
     (assoc result :data
            (when data
@@ -294,7 +311,8 @@
                                  (assoc :kind :model))
                             (get-in data [:models :items]))}
               {:label :templates
-               :items (mapv #(assoc % :kind :template) (stub-templates term))}]))))
+               :items (mapv #(assoc % :kind :template)
+                            (get-in data [:templates :items]))}]))))
 
 (def category-tree-query
   "Category tree nested 6 levels deep; deeper categories are cut off."
@@ -332,10 +350,12 @@
 
 (def catalog-models-query
   "query ($term: String, $categoryId: UUID, $page: Int, $perPage: Int,
-          $startDate: Date!, $endDate: Date!, $userId: UUID!) {
+          $startDate: Date!, $endDate: Date!, $userId: UUID!,
+          $availableFor: AvailableForInput) {
      models(term: $term, categoryId: $categoryId, page: $page,
-            perPage: $perPage) {
+            perPage: $perPage, availableFor: $availableFor) {
        totalCount
+       hasNextPage
        items {
          id
          name
@@ -356,9 +376,15 @@
 
 (defn use-catalog-models
   "Page `page` (1-based, `catalog-page-size` models) of the `category` (with its
-   descendants) matching `term`, as `{:items :total-count}`, with the models'
-   availability over the date range for the user."
-  [term category page {:keys [start-date end-date user-id]} enabled?]
+   descendants) matching `term`, with the models' availability over the date
+   range for the user. With `available-quantity`, only models having that many
+   items available.
+
+   Returns `:data` as a map:
+   - `:items`
+   - `:has-next-page?`
+   - `:total-count` nil with `available-quantity`"
+  [term category page {:keys [start-date end-date user-id]} available-quantity enabled?]
   (-> (urql/use-lazy-query catalog-models-query
                            {:term term
                             :categoryId (:id category)
@@ -366,13 +392,19 @@
                             :perPage catalog-page-size
                             :startDate start-date
                             :endDate end-date
-                            :userId user-id}
+                            :userId user-id
+                            :availableFor (when available-quantity
+                                            {:startDate start-date
+                                             :endDate end-date
+                                             :userId user-id
+                                             :quantity available-quantity})}
                            enabled?)
       (update :data (fn [{:keys [models]}]
                       (when models
                         {:items (mapv #(-> (dissoc % :periodAvailability)
                                            (merge (:periodAvailability %)))
                                       (:items models))
+                         :has-next-page? (:hasNextPage models)
                          :total-count (:totalCount models)})))))
 
 (def create-model-reservation-mutation
@@ -396,17 +428,44 @@
                       :startDate start-date
                       :endDate end-date}))
 
+(def create-template-reservations-mutation
+  "mutation ($orderId: UUID!, $userId: UUID!, $templateId: UUID!,
+             $startDate: Date!, $endDate: Date!) {
+     createTemplateReservations(orderId: $orderId, userId: $userId,
+                                templateId: $templateId,
+                                startDate: $startDate, endDate: $endDate) {
+       id
+     }
+   }")
+
+(defn create-template-reservations!
+  "Adds one reservation per unit of each of the template's models lendable in
+   the pool to the order, for the order's user."
+  [pool-id order template-id {:keys [start-date end-date]}]
+  (urql/run-mutation (urql/make-pool-client pool-id)
+                     create-template-reservations-mutation
+                     {:orderId (:id order)
+                      :userId (get-in order [:user :id])
+                      :templateId template-id
+                      :startDate start-date
+                      :endDate end-date}))
+
 (def delete-reservations-mutation
   "mutation ($ids: [UUID!]!) {
      deleteReservations(ids: $ids)
    }")
 
+(defn delete-reservations!
+  "Deletes the reservations with the given ids."
+  [pool-id ids]
+  (urql/run-mutation (urql/make-pool-client pool-id)
+                     delete-reservations-mutation
+                     {:ids (vec ids)}))
+
 (defn delete-lines!
   "Deletes all reservations of the given lines."
   [pool-id lines]
-  (urql/run-mutation (urql/make-pool-client pool-id)
-                     delete-reservations-mutation
-                     {:ids (vec (mapcat :reservationIds lines))}))
+  (delete-reservations! pool-id (mapcat :reservationIds lines)))
 
 (def update-purpose-mutation
   "mutation ($id: UUID!, $purpose: NonEmptyString!) {
