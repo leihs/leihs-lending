@@ -7,7 +7,7 @@
    ["@@/select" :refer [Select SelectContent SelectItem SelectTrigger
                         SelectValue]]
    ["@@/spinner" :refer [Spinner]]
-   ["@@/table" :refer [Table TableBody TableCell TableHeader TableRow]]
+   ["@@/table" :refer [Table TableBody TableCell TableRow]]
    ["@@/tooltip" :refer [Tooltip TooltipContent TooltipTrigger]]
    ["lucide-react" :refer [ListX]]
    ["react-i18next" :refer [useTranslation]]
@@ -33,10 +33,10 @@
         blocked? (and unavailable? group-manager?)
         select-button ($ Button {:variant "outline"
                                  :disabled (or current? disabled? blocked?)
+                                 :loading busy?
                                  :title (when current? (t "orders.catalog-dialog.current-model"))
                                  :data-test-id "catalog-model-select"
                                  :onClick #(on-select model)}
-                         (when busy? ($ Spinner))
                          (t "orders.catalog-dialog.select"))]
     ($ TableRow {:class-name "bg-muted/60 hover:bg-muted border-muted-foreground/20 [&>td]:py-1"
                  :data-test-id "catalog-model"
@@ -63,11 +63,9 @@
             select-button)))))
 
 (defn- model-rows
-  "Rows for `models`, without the unavailable ones when `only-available?`."
-  [models {:keys [quantity only-available? current-model-id selecting-id
-                  disabled? on-select]}]
-  (for [model (cond->> models
-                only-available? (filter #(>= (:availableQuantity %) quantity)))]
+  "Rows for `models`."
+  [models {:keys [quantity current-model-id selecting-id disabled? on-select]}]
+  (for [model models]
     ($ ModelRow {:key (:id model)
                  :model model
                  :quantity quantity
@@ -78,10 +76,11 @@
 
 (defui ^:private ModelPage
   "Rows of a page after the first one."
-  [{:keys [term category page date-range row-opts]}]
+  [{:keys [term category page date-range available-quantity row-opts]}]
   (let [[t] (useTranslation)
         {:keys [data ready? error?]}
-        (data/use-catalog-models term category page date-range true)]
+        (data/use-catalog-models term category page date-range
+                                 available-quantity true)]
     (cond
       error? ($ TableRow
                 ($ TableCell {:col-span 5 :class-name "text-center text-sm text-error"}
@@ -97,17 +96,22 @@
   (let [[t] (useTranslation)
         [debounced-term] (hooks/use-debounce (str/trim term) 300)
         search-term (when-not (str/blank? debounced-term) debounced-term)
-        filters [search-term (:id category)]
+        available-quantity (when only-available? quantity)
+        filters [search-term (:id category) available-quantity]
         [pages set-pages!] (uix/use-state {:filters filters :count 1})
         page-count (if (= filters (:filters pages)) (:count pages) 1)
+        enabled? (every? some? (vals date-range))
         {first-page :data ready? :ready? fetching? :fetching? error? :error?}
         (data/use-catalog-models search-term category 1 date-range
-                                 (every? some? (vals date-range)))
+                                 available-quantity enabled?)
+        {last-page :data last-ready? :ready? last-fetching? :fetching?}
+        (data/use-catalog-models search-term category page-count date-range
+                                 available-quantity enabled?)
         searching? (or (not= (str/trim term) debounced-term) (not ready?) fetching?)
-        total (:total-count first-page 0)
-        loaded (min total (* page-count data/catalog-page-size))
+        total (:total-count first-page)
+        loaded (+ (* (dec page-count) data/catalog-page-size)
+                  (count (:items last-page)))
         row-opts {:quantity quantity
-                  :only-available? only-available?
                   :current-model-id current-model-id
                   :selecting-id selecting-id
                   :disabled? (or (some? selecting-id) searching?)
@@ -121,17 +125,11 @@
        (cond
          error? ($ :div {:class-name "p-4 text-center text-sm text-error"}
                    (t "common.load-error"))
-         (and ready? (empty? rows) (= page-count 1) (>= loaded total))
+         (and ready? (empty? (:items first-page)))
          ($ :div {:class-name "p-4 text-center text-sm text-muted-foreground"}
             (t "orders.edit.search.no-results"))
          :else ($ :<>
                   ($ Table
-                     ($ TableHeader {:class-name "[&_tr]:border-b-[2.5px]"}
-                        ($ TableRow {:class-name "bg-muted hover:bg-muted border-muted-foreground/30 [&>td]:py-3"}
-                           ($ TableCell {:col-span 3})
-                           ($ TableCell {:class-name "text-right text-muted-foreground"}
-                              (t "orders.edit.available"))
-                           ($ TableCell)))
                      ($ TableBody {:class-name "outline -outline-offset-1 outline-muted-foreground/20"
                                    :data-test-id "catalog-models"}
                         rows
@@ -141,14 +139,18 @@
                                         :category category
                                         :page page
                                         :date-range date-range
+                                        :available-quantity available-quantity
                                         :row-opts row-opts}))))
-                  (when (and ready? (pos? total))
+                  (when (and (not searching?) last-ready? (not last-fetching?))
                     ($ :div {:class-name "flex items-center justify-center gap-4 p-4"}
                        ($ :span {:class-name "text-sm text-muted-foreground"
                                  :data-test-id "catalog-models-count"}
-                          (t "orders.catalog-dialog.models-count"
-                             (cj {:loaded loaded :total total})))
-                       (when (< loaded total)
+                          (if total
+                            (t "orders.catalog-dialog.models-count"
+                               (cj {:loaded loaded :total total}))
+                            (t "orders.catalog-dialog.models-loaded"
+                               (cj {:count loaded}))))
+                       (when (:has-next-page? last-page)
                          ($ Button {:variant "outline"
                                     :data-test-id "catalog-load-more"
                                     :onClick #(set-pages! {:filters filters

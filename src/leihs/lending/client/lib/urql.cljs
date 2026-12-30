@@ -85,17 +85,25 @@
 ;; --- applying the client from the surrounding Provider ---
 
 (defn use-lazy-query
-  "Applies urql's `useQuery`, but with an `enabled?` flag allowing to defer execution
-   until an event is raised (e.g. user click).
-   Returns the clj data plus `:ready?`, which turns true once the query has
-   resolved or failed, `:error?`, telling the two apart, and `:fetching?`,
-   true while a request is in flight (`:data` may still be the previous one)."
-  [query variables enabled?]
-  (let [[^js result] (useQuery (cj {:query query
-                                    :variables variables
-                                    :pause (not enabled?)}))
-        error? (some? (.-error result))]
-    {:data (jc (.-data result))
-     :error? error?
-     :fetching? (boolean (.-fetching result))
-     :ready? (or (some? (.-data result)) error?)}))
+  "urql's `useQuery`, run only while `enabled?` (e.g. once a popover opens).
+   `opts` are merged into `useQuery`'s arguments (e.g. `:requestPolicy`).
+
+   Returns a map:
+   - `:data`      the result as clj data (may be the previous one while fetching)
+   - `:ready?`    true once the query has resolved or failed
+   - `:error?`    true if it failed
+   - `:fetching?` true while a request is in flight
+   - `:refetch!`  fn re-running the query, bypassing the cache"
+  ([query variables enabled?]
+   (use-lazy-query query variables enabled? nil))
+  ([query variables enabled? opts]
+   (let [[^js result reexecute] (useQuery (cj (merge {:query query
+                                                      :variables variables
+                                                      :pause (not enabled?)}
+                                                     opts)))
+         error? (some? (.-error result))]
+     {:data (jc (.-data result))
+      :error? error?
+      :fetching? (boolean (.-fetching result))
+      :ready? (or (some? (.-data result)) error?)
+      :refetch! #(reexecute #js {:requestPolicy "network-only"})})))

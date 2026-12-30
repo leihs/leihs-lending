@@ -4,27 +4,49 @@
                           ComboboxEmpty ComboboxGroup ComboboxInput
                           ComboboxItem ComboboxLabel ComboboxList]]
    ["@@/input-group" :refer [InputGroupAddon]]
-   ["lucide-react" :refer [Search X]]
+   ["@@/tooltip" :refer [Tooltip TooltipContent TooltipTrigger]]
+   ["lucide-react" :refer [Check Search X]]
    ["react-i18next" :refer [useTranslation]]
    [clojure.string :as str]
    [leihs.lending.client.components.entities.model-badge :refer [ModelBadge]]
    [leihs.lending.client.lib.hooks :as hooks]
    [leihs.lending.client.lib.roles :refer [use-group-manager?]]
+   [leihs.lending.client.routes.pools.orders.edit.components.availability-info :refer [available-in-period-label]]
    [leihs.lending.client.routes.pools.orders.edit.data :as data]
    [uix.core :as uix :refer [$ defui]]))
 
+(defui ^:private NumberWithTooltip
+  "`children` with a tooltip showing `label`."
+  [{:keys [label children]}]
+  ($ Tooltip
+     ($ TooltipTrigger {:as-child true}
+        ($ :span children))
+     ($ TooltipContent label)))
+
 (defui ModelAvailability
-  "\"available (total) | borrowable\" of a model, with a cross when fewer than
-   `quantity` (default 1) are available."
+  "\"available (total) | borrowable\" of a model, each number with a tooltip,
+   the total only when it differs (dimmed when not needed), with a cross when
+   fewer than `quantity` (default 1) are available, else a check."
   [{:keys [model quantity test-id]}]
-  (let [{:keys [availableQuantity totalAvailableQuantity borrowableQuantity]} model]
-    ($ :span {:class-name "inline-flex shrink-0 items-center gap-2"}
-       ($ :span {:class-name "tabular-nums"}
-          (str availableQuantity " (" totalAvailableQuantity ") | " borrowableQuantity))
-       ($ :span {:class-name "size-5"}
-          (when (< availableQuantity (or quantity 1))
+  (let [[t] (useTranslation)
+        {:keys [availableQuantity totalAvailableQuantity borrowableQuantity]} model
+        quantity (or quantity 1)]
+    ($ :span {:class-name "inline-flex shrink-0 items-center gap-1 tabular-nums"}
+       ($ NumberWithTooltip {:label (available-in-period-label t availableQuantity)}
+          availableQuantity)
+       (when (not= totalAvailableQuantity availableQuantity)
+         ($ :span {:class-name (when (>= availableQuantity quantity)
+                                 "text-muted-foreground/50")}
+            ($ NumberWithTooltip {:label (t "orders.edit.available-in-period-other-groups")}
+               (str "(" totalAvailableQuantity ")"))))
+       ($ :span {:class-name "text-muted-foreground"} "|")
+       ($ NumberWithTooltip {:label (t "orders.edit.borrowable-total")}
+          borrowableQuantity)
+       ($ :span {:class-name "ml-1 size-5"}
+          (if (< availableQuantity quantity)
             ($ X {:class-name "size-5 text-error"
-                  :data-test-id test-id}))))))
+                  :data-test-id test-id})
+            ($ Check {:class-name "size-5 text-success"}))))))
 
 (defn- unavailable? [{:keys [kind availableQuantity]}]
   (and (= kind :model) (< availableQuantity 1)))
@@ -49,8 +71,9 @@
             (t "orders.edit.search.template"))))))
 
 (defui ModelSearchField
-  "Search field offering models and templates as you type. `on-select` gets
-   the chosen item (`:kind` is `:model` or `:template`)."
+  "Search field offering models and, to lending managers, templates as you
+   type. `on-select` gets the chosen item (`:kind` is `:model` or
+   `:template`)."
   [{:keys [date-range on-select]}]
   (let [[t] (useTranslation)
         group-manager? (use-group-manager?)
@@ -58,7 +81,8 @@
         [open? set-open!] (uix/use-state false)
         [debounced-term] (hooks/use-debounce (str/trim term) 300)
         search? (not (str/blank? debounced-term))
-        {:keys [data ready?]} (data/use-model-search debounced-term date-range search?)
+        {:keys [data ready?]} (data/use-model-search debounced-term date-range
+                                                     (not group-manager?) search?)
         searching? (or (not= (str/trim term) debounced-term) (not ready?))
         groups (uix/use-memo
                 (fn []

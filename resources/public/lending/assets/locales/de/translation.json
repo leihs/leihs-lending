@@ -137,10 +137,17 @@
       "hand-over": "Aushändigen"
     },
     "approve-success": "Bestellung genehmigt",
-    "approve-error": "Die Bestellung kann nicht genehmigt werden, weil einige reservierte Modelle nicht verfügbar sind.",
-    "approve-expired-error": "Die Bestellung kann nicht genehmigt werden, weil alle Reservationen bereits abgelaufen sind.",
+    "approve-blockers": {
+      "NOT_SUBMITTED": "Die Bestellung kann nicht genehmigt werden, weil sie nicht mehr offen ist.",
+      "EXPIRED": "Die Bestellung kann nicht genehmigt werden, weil alle Reservationen bereits abgelaufen sind.",
+      "confirm-force": "Soll die Bestellung wirklich genehmigt werden?",
+      "not-approvable": "Die Bestellung kann nicht genehmigt werden.",
+      "SUSPENDED_USER": "Benutzer:in ist gesperrt",
+      "SUSPENDED_DELEGATED_USER": "Kontaktperson ist gesperrt",
+      "POOL_CLOSED": "Der Gerätepark ist am Start- oder Enddatum geschlossen",
+      "UNAVAILABLE": "Einige reservierte Modelle sind nicht verfügbar"
+    },
     "approve-failed-dialog": {
-      "title": "Genehmigung fehlgeschlagen",
       "edit-order": "Bestellung editieren",
       "comment": "Schreiben Sie einen Kommentar. Der Kommentar wird Teil des Bestätigungs-E-Mails",
       "force-approve": "Trotzdem genehmigen"
@@ -165,7 +172,9 @@
       "select": "Auswählen",
       "subcategories": "Unterkategorien von {{name}}",
       "load-more": "Mehr laden",
-      "models-count": "{{loaded}} von {{total}} Modellen"
+      "models-count": "{{loaded}} von {{total}} Modellen",
+      "models-loaded_one": "{{count}} Modell",
+      "models-loaded_other": "{{count}} Modelle"
     },
     "swap-user-dialog": {
       "description": "Bestellung an eine andere Person oder Delegation übergeben",
@@ -203,13 +212,23 @@
       },
       "add-via-catalog": "Hinzufügen via Katalog",
       "added": "{{- name}} hinzugefügt",
+      "merged-into-existing": {
+        "text_one": "Das markierte Modell war bereits in der Bestellung, die Anzahl wurde erhöht",
+        "text_other": "Die markierten Modelle waren bereits in der Bestellung, die jeweilige Anzahl wurde erhöht",
+        "text-increase_one": "Das markierte Modell war bereits in der Bestellung, die Anzahl wurde um {{increase}} erhöht",
+        "text-increase_other": "Die markierten Modelle waren bereits in der Bestellung, die jeweilige Anzahl wurde um {{increase}} erhöht",
+        "undo": "Rückgängig",
+        "keep": "Verstanden",
+        "undone": "Vorlage wieder entfernt",
+        "line_one": "{{count}} war bereits in der Bestellung",
+        "line_other": "{{count}} waren bereits in der Bestellung"
+      },
       "model-swapped": "Modell ersetzt durch {{- name}}",
       "edit-selection": "Auswahl editieren",
       "print-selection": "Auswahl ausdrucken",
       "delete-selection": "Auswahl löschen",
       "delete-all-hint": "Eine Bestellung muss mindestens eine Reservation enthalten. Um alle Reservationen zu entfernen, lehnen Sie stattdessen die Bestellung ab.",
       "date-range": "{{- startDate}} – {{- endDate}}",
-      "select-range": "Alle Einträge des Zeitraums auswählen",
       "apply-range": "Zeitraum für «Hinzufügen» übernehmen",
       "select-line": "Eintrag auswählen",
       "line-actions": "Eintrag ändern",
@@ -219,11 +238,15 @@
       "ordered": "Bestellt",
       "available": "Verfügbar",
       "available-in-period": "Verfügbar im Zeitraum",
-      "difference": "Differenz",
+      "available-in-period-overbooked": "Verfügbar im Zeitraum (bereits um {{count}} überbucht)",
+      "available-in-period-other-groups": "Verfügbar im Zeitraum inkl. anderer Gruppen",
+      "missing": "Fehlend",
       "no-overbooking": "Ungenügende Verfügbarkeit",
-      "pre-existing-overbooking": "Vorbestehende Überbuchung",
-      "available-in-other-groups": "Zusätzlich verfügbar in anderen Gruppen",
+      "already-overbooked": "Bereits um {{count}} überbucht",
+      "fulfillable-from-other-groups_one": "Kann erfüllt werden, wenn {{count}} Gegenstand aus anderen Gruppen genommen wird.",
+      "fulfillable-from-other-groups_other": "Kann erfüllt werden, wenn {{count}} Gegenstände aus anderen Gruppen genommen werden.",
       "borrowable": "Total verleihbar: {{quantity}}",
+      "borrowable-total": "Total verleihbar",
       "empty": "Keine Reservationen"
     },
     "calendar": {

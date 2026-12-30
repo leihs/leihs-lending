@@ -49,8 +49,9 @@
      :set-range! set-range!}))
 
 (defui AddReservationForm
-  "Form adding the model picked in the search field to the order, over the
-   `dates` from `use-dates`. `on-added` runs after a successful add."
+  "Form adding the model or template picked in the search field to the order,
+   over the `dates` from `use-dates`. `on-added` runs after a successful add,
+   with the ids of the reservations a template added."
   [{:keys [order dates on-added]}]
   (let [[t] (useTranslation)
         show-error! (use-show-error)
@@ -60,16 +61,20 @@
                     :end-date (cal/day-key end-date)
                     :user-id (get-in order [:user :id])}
         [catalog-open? set-catalog-open!] (uix/use-state false)
-        stub! #(.. toast (message (t "common.action-not-available")))
+        added! (fn [{:keys [name]} reservation-ids]
+                 (.. toast (success (t "orders.edit.added" (cj {:name name}))))
+                 (on-added reservation-ids))
         add-model! (fn [model]
                      (p/do
                        (data/create-model-reservation! pool-id order (:id model) date-range)
-                       (.. toast (success (t "orders.edit.added" (cj {:name (:name model)}))))
-                       (on-added)))
+                       (added! model nil)))
+        add-template! (fn [template]
+                        (p/let [{:keys [createTemplateReservations]}
+                                (data/create-template-reservations! pool-id order (:id template) date-range)]
+                          (added! template (map :id createTemplateReservations))))
         add! (fn [{:keys [kind] :as item}]
-               (if (= kind :model)
-                 (p/catch (add-model! item) show-error!)
-                 (stub!)))]
+               (p/catch (if (= kind :model) (add-model! item) (add-template! item))
+                        show-error!))]
 
     ($ :div {:class-name "flex flex-wrap items-center gap-2"}
        ($ DateInput {:date start-date

@@ -137,10 +137,17 @@
       "hand-over": "Hand over"
     },
     "approve-success": "Order approved",
-    "approve-error": "This order is not approvable because some reserved models are not available.",
-    "approve-expired-error": "This order is not approvable because all reservations have already ended.",
+    "approve-blockers": {
+      "NOT_SUBMITTED": "This order is not approvable because it is no longer pending.",
+      "EXPIRED": "This order is not approvable because all reservations have already ended.",
+      "confirm-force": "Do you really want to approve this order?",
+      "not-approvable": "This order cannot be approved.",
+      "SUSPENDED_USER": "User is suspended",
+      "SUSPENDED_DELEGATED_USER": "Contact person is suspended",
+      "POOL_CLOSED": "The inventory pool is closed on the start or end date",
+      "UNAVAILABLE": "Some reserved models are not available"
+    },
     "approve-failed-dialog": {
-      "title": "Approval failed",
       "edit-order": "Edit order",
       "comment": "Write a comment. The comment will be part of the confirmation e-mail.",
       "force-approve": "Approve anyway"
@@ -165,7 +172,9 @@
       "select": "Select",
       "subcategories": "Subcategories of {{name}}",
       "load-more": "Load more",
-      "models-count": "{{loaded}} of {{total}} models"
+      "models-count": "{{loaded}} of {{total}} models",
+      "models-loaded_one": "{{count}} model",
+      "models-loaded_other": "{{count}} models"
     },
     "swap-user-dialog": {
       "description": "Hand the order over to another user or delegation",
@@ -203,13 +212,23 @@
       },
       "add-via-catalog": "Add via catalogue",
       "added": "{{- name}} added",
+      "merged-into-existing": {
+        "text_one": "The marked model was already in the order, its quantity was increased",
+        "text_other": "The marked models were already in the order, their respective quantities were increased",
+        "text-increase_one": "The marked model was already in the order, its quantity was increased by {{increase}}",
+        "text-increase_other": "The marked models were already in the order, their respective quantities were increased by {{increase}}",
+        "undo": "Undo",
+        "keep": "Got it",
+        "undone": "Template removed again",
+        "line_one": "{{count}} was already in the order",
+        "line_other": "{{count}} were already in the order"
+      },
       "model-swapped": "Model swapped to {{- name}}",
       "edit-selection": "Edit selection",
       "print-selection": "Print selection",
       "delete-selection": "Delete selection",
       "delete-all-hint": "An order needs at least one reservation. To remove all reservations, reject the order instead.",
       "date-range": "{{- startDate}} – {{- endDate}}",
-      "select-range": "Select all entries of the period",
       "apply-range": "Use period for adding",
       "select-line": "Select entry",
       "line-actions": "Change entry",
@@ -219,11 +238,15 @@
       "ordered": "Ordered",
       "available": "Available",
       "available-in-period": "Available in the period",
-      "difference": "Difference",
+      "available-in-period-overbooked": "Available in the period (already overbooked by {{count}})",
+      "available-in-period-other-groups": "Available in the period incl. other groups",
+      "missing": "Missing",
       "no-overbooking": "Insufficient availability",
-      "pre-existing-overbooking": "Pre-existing overbooking",
-      "available-in-other-groups": "Additionally available in other groups",
+      "already-overbooked": "Already overbooked by {{count}}",
+      "fulfillable-from-other-groups_one": "Can be fulfilled by taking {{count}} item from other groups.",
+      "fulfillable-from-other-groups_other": "Can be fulfilled by taking {{count}} items from other groups.",
       "borrowable": "Total borrowable: {{quantity}}",
+      "borrowable-total": "Total borrowable",
       "empty": "No reservations"
     },
     "calendar": {

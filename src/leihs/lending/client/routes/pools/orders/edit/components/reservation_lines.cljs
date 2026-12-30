@@ -17,8 +17,8 @@
                                                 format-weekday-date]]
    [leihs.lending.client.lib.utils :refer [cj]]
    [leihs.lending.client.routes.pools.orders.edit.components.availability-info
-    :refer [AvailabilityInfo]]
-   [uix.core :refer [$ defui]]))
+    :refer [AvailabilityDetails AvailableQuantity]]
+   [uix.core :refer [$ defui use-id]]))
 
 (defn line-key
   "Identifies a reservation line by the first of the reservations it groups."
@@ -43,16 +43,18 @@
    button without it."
   [{:keys [date-range selected? toggle! applied? on-apply]}]
   (let [[t] (useTranslation)
+        checkbox-id (use-id)
         days (duration-days (:start-date date-range) (:end-date date-range))]
     ($ TableRow {:class-name "bg-muted hover:bg-muted border-muted-foreground/20 [&>td]:py-3"}
        ($ TableCell {:class-name "w-10"}
-          ($ Checkbox {:checked selected?
+          ($ Checkbox {:id checkbox-id
+                       :checked selected?
                        :data-test-id "select-range"
-                       :aria-label (t "orders.edit.select-range")
                        :on-checked-change toggle!}))
        ($ TableCell {:col-span 3}
           ($ :div {:class-name "flex items-center gap-2"}
-             ($ :span {:class-name "font-medium"}
+             ($ :label {:html-for checkbox-id
+                        :class-name "font-medium cursor-pointer"}
                 (let [{:keys [start-date end-date]} date-range
                       start (format-weekday-date t (date-from-iso start-date))]
                   (if (= start-date end-date)
@@ -69,11 +71,11 @@
                           :disabled applied?
                           :onClick on-apply}
                   ($ CalendarArrowUp)))))
-       ($ TableCell {:class-name "text-right text-muted-foreground"}
+       ($ TableCell {:class-name "text-center text-muted-foreground"}
           (t "orders.edit.ordered"))
-       ($ TableCell {:class-name "text-muted-foreground"}
-          ($ :div {:class-name "w-28 text-center"}
-             (t "orders.edit.available")))
+       ($ TableCell {:class-name "pr-0 text-center text-muted-foreground"}
+          (t "orders.edit.available"))
+       ($ TableCell)
        ($ TableCell {:class-name "text-right"}
           ($ Badge {:class-name "bg-muted-foreground/60 text-background"}
              (t "orders.duration.days" (cj {:count days})))))))
@@ -97,7 +99,8 @@
                (t "orders.edit.delete-all-hint")))))))
 
 (defui LineRow
-  [{:keys [line selected? toggle! on-edit on-swap-model on-delete delete-blocked? use-model-image]}]
+  [{:keys [line selected? previous-quantity toggle! on-edit on-swap-model on-delete delete-blocked?
+           use-model-image]}]
   (let [[t] (useTranslation)
         {:keys [model quantity availableQuantity totalAvailableQuantity]} line
         stub! #(.. toast (message (t "common.action-not-available")))]
@@ -113,15 +116,23 @@
        ($ TableCell {:class-name "w-12"}
           ($ ModelBadge {:type (-> model :type)}))
        ($ TableCell {:class-name "w-full font-semibold whitespace-normal"}
-          (:name model))
-       ($ TableCell {:class-name "w-24 min-w-24 text-right font-bold tabular-nums"
-                     :data-test-id "line-quantity"}
-          quantity)
-       ($ TableCell {:class-name "w-38 min-w-38"}
-          ($ AvailabilityInfo {:model model
-                               :quantity quantity
-                               :available-quantity availableQuantity
-                               :total-available-quantity totalAvailableQuantity}))
+          (:name model)
+          (when previous-quantity
+            ($ :div {:class-name "text-xs font-normal text-amber-700 dark:text-amber-500"
+                     :data-test-id "merged-into-existing"}
+               (t "orders.edit.merged-into-existing.line" (cj {:count previous-quantity})))))
+       ($ TableCell {:class-name "w-20 min-w-20 text-center tabular-nums"}
+          ($ Tooltip
+             ($ TooltipTrigger {:as-child true}
+                ($ :span {:data-test-id "line-quantity"} quantity))
+             ($ TooltipContent (t "orders.edit.ordered"))))
+       ($ TableCell {:class-name "w-16 min-w-16 pr-0 text-center"}
+          ($ AvailableQuantity {:available-quantity availableQuantity}))
+       ($ TableCell {:class-name "w-16 min-w-16 pl-0"}
+          ($ AvailabilityDetails {:model model
+                                  :quantity quantity
+                                  :available-quantity availableQuantity
+                                  :total-available-quantity totalAvailableQuantity}))
        ($ TableCell {:class-name "text-right"}
           ($ ButtonGroup {:class-name "ml-auto"}
              ($ Button {:variant "outline"
@@ -149,12 +160,13 @@
 
 (defui ReservationLines
   "The order's reservation lines, grouped by date range.
-   `selected` is the set of selected line keys, `on-edit-line` opens a line's
+   `selected` is the set of selected line keys, `merged` maps line keys to the
+   quantity a line held before the last template was added. `on-edit-line` opens a line's
    calendar, `on-swap-model-line` its model swap, `on-delete-line` deletes a line, `on-apply-range` gets a group's
    start and end date unless they equal `applied-range`, offered only when
    there are several groups. `use-model-image` loads a model's full-size image
    (see InventoryImage)."
-  [{:keys [lines selected toggle! toggle-many! applied-range on-apply-range
+  [{:keys [lines selected merged toggle! toggle-many! applied-range on-apply-range
            on-edit-line on-swap-model-line on-delete-line use-model-image]}]
   (let [[t] (useTranslation)
         groups (group-lines lines)
@@ -181,6 +193,7 @@
                       ($ LineRow {:key (line-key line)
                                   :line line
                                   :selected? (contains? selected (line-key line))
+                                  :previous-quantity (get merged (line-key line))
                                   :toggle! #(toggle! (line-key line) %)
                                   :on-edit #(on-edit-line line)
                                   :on-swap-model #(on-swap-model-line line)
