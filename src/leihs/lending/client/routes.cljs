@@ -4,6 +4,7 @@
    [leihs.lending.client.lib.utils :refer [cj]]
    [leihs.lending.client.components.loading :refer [loading-fallback]]
    [leihs.lending.client.loader :as loader]
+   [leihs.lending.client.routes.data :as root-data]
    [leihs.lending.client.routes.debug.page :rename {page debug-page}]
    [leihs.lending.client.routes.error :rename {page error-page}]
    [leihs.lending.client.routes.layout :rename {layout root-layout}]
@@ -26,6 +27,7 @@
       :errorElement ($ error-page)
       :hydrateFallbackElement ($ loading-fallback)
       :loader loader/root-layout
+      :shouldRevalidate root-data/should-revalidate
 
       :children
       [{:errorElement ($ error-page)

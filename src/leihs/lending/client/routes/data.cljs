@@ -43,11 +43,29 @@
 
 (defonce ^:private data* (atom nil))
 (defonce ^:private pools* (atom nil))
+(defonce ^:private loaded-at* (atom nil))
+
+(def ^:private max-age-ms (* 5 60 1000))
+
+(defn invalidate!
+  "Marks the root data as stale, so the next revalidation reloads it."
+  []
+  (reset! loaded-at* nil))
+
+(defn should-revalidate
+  "Reloads the root data only when stale: older than `max-age-ms` or marked
+  by `invalidate!`. Data missing after an error is reloaded by React Router
+  anyway."
+  []
+  (let [loaded-at @loaded-at*]
+    (or (nil? loaded-at)
+        (> (- (js/Date.now) loaded-at) max-age-ms))))
 
 (defn loader
   "Loads the root data. Keeps the promise and the pools for child loaders
   (see `pool-role`)."
   []
+  (reset! loaded-at* (js/Date.now))
   (let [result (p/let [data (run-query default-client query nil)]
                  (when-let [locale (get-in data [:currentUser :languageToUse :locale])]
                    (.changeLanguage i18n locale))

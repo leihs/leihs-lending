@@ -18,6 +18,7 @@
    [leihs.lending.client.lib.utils :refer [jc]]
    [leihs.lending.client.provider.action-error-provider :refer [use-show-error]]
    [leihs.lending.client.provider.theme-provider :refer [use-theme]]
+   [leihs.lending.client.routes.data :as root-data]
    [promesa.core :as p]
    [uix.core :refer [$ defui]]))
 
@@ -35,6 +36,7 @@
                                              {:locale locale})
                                (p/then (fn [_]
                                          (.changeLanguage i18n locale)
+                                         (root-data/invalidate!)
                                          (.revalidate revalidator)))
                                (p/catch show-error!)))
         user (-> currentUser :user)
