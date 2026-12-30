@@ -379,16 +379,16 @@ feature "Visits list" do
     expect(page).to have_content("Bruno Useronly")
     expect(page).to have_content("Clara Usermodel")
 
-    # no filter shows all levels ticked
+    # no filter: no level ticked, labelled as all
+    expect(find("[name='verification']")).to have_content("Verification (all)")
     find("[name='verification']").click
-    find("[data-test-id='NONE_REQUIRED']").click
-    find("[data-test-id='USER_AND_MODEL']").click
+    find("[data-test-id='USER']").click
     expect(page).not_to have_content("Anna Noverify")
     expect(page).to have_content("Bruno Useronly")
     expect(page).not_to have_content("Clara Usermodel")
 
-    find("[data-test-id='USER_AND_MODEL']").click
     find("[data-test-id='USER']").click
+    find("[data-test-id='USER_AND_MODEL']").click
     expect(page).not_to have_content("Anna Noverify")
     expect(page).not_to have_content("Bruno Useronly")
     expect(page).to have_content("Clara Usermodel")
