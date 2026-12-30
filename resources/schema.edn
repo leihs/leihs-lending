@@ -9,7 +9,15 @@
   :VisitTypeEnum {:values [:HAND_OVER :TAKE_BACK]}
   :VerificationEnum {:values [:NONE_REQUIRED :USER :USER_AND_MODEL]}
   :ContractStateEnum {:values [:OPEN :CLOSED]}
-  :AvailabilityDateRestrictionEnum {:values [:NON_WORKDAY :HOLIDAY :VISITS_CAPACITY_REACHED]}}
+  :AvailabilityDateRestrictionEnum {:values [:NON_WORKDAY :HOLIDAY :VISITS_CAPACITY_REACHED]}
+  :ApprovalBlockerEnum {:values [:NOT_SUBMITTED :EXPIRED :SUSPENDED_USER :SUSPENDED_DELEGATED_USER :POOL_CLOSED :UNAVAILABLE]}}
+
+ :input-objects
+ {:AvailableForInput {:description "Models with at least `quantity` items available to the user over the whole period."
+                      :fields {:startDate {:type (non-null :Date)}
+                               :endDate {:type (non-null :Date)}
+                               :userId {:type (non-null :UUID)}
+                               :quantity {:type (non-null Int)}}}}
 
  :objects
  {:CurrentUser {:fields {:id {:type (non-null :UUID)}
@@ -34,6 +42,8 @@
   :Category {:fields {:id {:type (non-null :UUID)}
                       :name {:type (non-null String)}
                       :children {:type (non-null (list (non-null :Category)))}}}
+  :Template {:fields {:id {:type (non-null :UUID)}
+                      :name {:type (non-null String)}}}
   :Model {:fields {:id {:type (non-null :UUID)}
                    :name {:type String}
                    :manufacturer {:type String}
@@ -154,7 +164,10 @@
                    :user {:type (non-null :User) :resolve :user}
                    :delegatedUser {:type :User :resolve :user}
                    :reservations {:type (list (non-null :Reservation)) :resolve :reservations}
-                   :reservationLines {:type (list (non-null :ReservationLine)) :resolve :reservation-lines}}}
+                   :reservationLines {:type (list (non-null :ReservationLine)) :resolve :reservation-lines}
+                   :approvalBlockers {:type (non-null (list (non-null :ApprovalBlockerEnum)))
+                                      :description "Conditions blocking approval; all but NOT_SUBMITTED and EXPIRED can be forced by lending managers."
+                                      :resolve :approval-blockers}}}
   :Contract {:fields {:id {:type (non-null :UUID)}
                       :compactId {:type (non-null String)}
                       :note {:type String}
@@ -173,7 +186,12 @@
   :UserList {:fields {:items {:type (list (non-null :User))}
                       :totalCount {:type (non-null Int)}}}
   :ModelList {:fields {:items {:type (list (non-null :Model))}
-                       :totalCount {:type (non-null Int)}}}
+                       :totalCount {:type Int
+                                    :description "Null with `availableFor`."}
+                       :hasNextPage {:type (non-null Boolean)}}}
+  :TemplateList {:fields {:items {:type (non-null (list (non-null :Template)))}
+                          :totalCount {:type (non-null Int)}
+                          :hasNextPage {:type (non-null Boolean)}}}
   :OrderList {:fields {:items {:type (list (non-null :Order))}
                        :totalCount {:type (non-null Int)}}}
   :ContractList {:fields {:items {:type (list (non-null :Contract))}
@@ -208,9 +226,16 @@
            :args {:term {:type String}
                   :categoryId {:type :UUID
                                :description "Models linked to the category or any of its descendants."}
+                  :availableFor {:type :AvailableForInput}
                   :page {:type Int}
                   :perPage {:type Int}}
            :resolve :models}
+  :templates {:type (non-null :TemplateList)
+              :description "The pool's templates, by name."
+              :args {:term {:type String}
+                     :page {:type Int}
+                     :perPage {:type Int}}
+              :resolve :templates}
   :order {:type :Order
           :args {:id {:type (non-null :UUID)}}
           :resolve :order}
@@ -256,7 +281,7 @@
                 :resolve :reject-order}
   :approveOrder {:type (non-null :Order)
                  :args {:id {:type (non-null :UUID)}
-                        :force {:type Boolean}
+                        :acceptedBlockers {:type (list (non-null :ApprovalBlockerEnum))}
                         :comment {:type String}}
                  :resolve :approve-order}
   :updateOrderPurpose {:type (non-null :Order)
@@ -291,6 +316,14 @@
                                             :startDate {:type (non-null :Date)}
                                             :endDate {:type (non-null :Date)}}
                                      :resolve :create-reservation-by-inventory-code}
+  :createTemplateReservations {:type (non-null (list (non-null :Reservation)))
+                               :description "One reservation per unit of each of the template's models. Models not lendable in the pool are skipped. Lending managers only."
+                               :args {:orderId {:type :UUID}
+                                      :userId {:type (non-null :UUID)}
+                                      :templateId {:type (non-null :UUID)}
+                                      :startDate {:type (non-null :Date)}
+                                      :endDate {:type (non-null :Date)}}
+                               :resolve :create-template-reservations}
   :deleteReservations {:type (non-null (list (non-null :UUID)))
                        :args {:ids {:type (non-null (list (non-null :UUID)))}}
                        :resolve :delete-reservations}
