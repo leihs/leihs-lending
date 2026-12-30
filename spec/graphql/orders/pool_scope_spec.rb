@@ -44,7 +44,7 @@ describe "order access across pools" do
 
   {
     "rejectOrder" => %(reason: "x"),
-    "approveOrder" => "force: true",
+    "approveOrder" => "acceptedBlockers: [UNAVAILABLE]",
     "updateOrderPurpose" => %(purpose: "x"),
     "swapOrderUser" => nil
   }.each do |mutation, extra|

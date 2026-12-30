@@ -109,6 +109,20 @@ describe "models" do
     expect_graphql_result(result, {models: {items: [{id: models[2].id.to_s}], totalCount: 3}})
   end
 
+  it "tells whether there is a next page" do
+    %w[Alpha Bravo Charlie Delta].each { |name| model_with_item(name) }
+    has_next_page = lambda do |page, per_page|
+      result = query(<<~GQL, requester.id, pool_id: pool.id)
+        { models(page: #{page}, perPage: #{per_page}) { hasNextPage } }
+      GQL
+      result.dig(:data, :models, :hasNextPage)
+    end
+
+    expect(has_next_page.call(1, 3)).to be true
+    expect(has_next_page.call(2, 3)).to be false
+    expect(has_next_page.call(2, 2)).to be false
+  end
+
   describe "categoryId" do
     let(:root) { create(:category) }
     let(:child) { create(:category) }
@@ -169,6 +183,136 @@ describe "models" do
       model_with_item("Any")
 
       expect(model_ids(search_models("", category_id: SecureRandom.uuid))).to eq([])
+    end
+  end
+
+  describe "availableFor" do
+    let(:customer) { create(:user) }
+    let(:start_date) { Date.today + 7 }
+    let(:end_date) { Date.today + 9 }
+
+    def available_models(quantity: 1, from: start_date, to: end_date, args: "")
+      query(<<~GQL, requester.id, pool_id: pool.id)
+        { models(availableFor: {startDate: "#{from}", endDate: "#{to}",
+                                userId: "#{customer.id}", quantity: #{quantity}} #{args}) {
+            items { name } totalCount hasNextPage } }
+      GQL
+    end
+
+    def names(result)
+      expect(result[:errors]).to be_nil
+      result.dig(:data, :models, :items).map { |m| m[:name] }
+    end
+
+    def next_page?(result)
+      result.dig(:data, :models, :hasNextPage)
+    end
+
+    def model_with_items(product, count, **attrs)
+      create(:leihs_model, product: product).tap do |model|
+        count.times { create(:item, leihs_model: model, inventory_pool: pool, **attrs) }
+      end
+    end
+
+    def reserve(model, from: start_date, to: end_date)
+      other_user = create(:user)
+      create(:reservation,
+        user: other_user,
+        inventory_pool: pool,
+        leihs_model: model,
+        order: create(:order, user: other_user, inventory_pool: pool, state: "submitted"),
+        start_date: from.to_s,
+        end_date: to.to_s)
+    end
+
+    def unavailable_model(product)
+      model_with_item(product).tap { |model| reserve(model) }
+    end
+
+    it "fills the pages past unavailable models, without gaps or duplicates" do
+      %w[A C E].each { |name| unavailable_model(name) }
+      %w[B D F G H].each { |name| model_with_item(name) }
+
+      pages = (1..3).map { |page| available_models(args: "page: #{page}, perPage: 2") }
+      expect(pages.map { |p| names(p) }).to eq([%w[B D], %w[F G], %w[H]])
+      expect(pages.map { |p| next_page?(p) }).to eq([true, true, false])
+    end
+
+    it "has no next page when only unavailable models follow" do
+      %w[A B].each { |name| model_with_item(name) }
+      unavailable_model("C")
+
+      result = available_models(args: "perPage: 2")
+      expect(names(result)).to eq(%w[A B])
+      expect(next_page?(result)).to be false
+    end
+
+    it "returns an empty list and no total count when nothing is available" do
+      unavailable_model("A")
+
+      expect_graphql_result(available_models,
+        {models: {items: [], totalCount: nil, hasNextPage: false}})
+    end
+
+    it "only considers reservations within the period" do
+      reserve(model_with_item("Before"), from: start_date - 3, to: start_date - 1)
+      reserve(model_with_item("Last day"), from: end_date, to: end_date + 2)
+
+      expect(names(available_models)).to eq(["Before"])
+    end
+
+    it "requires the given quantity" do
+      model_with_items("One", 1)
+      model_with_items("Two", 2)
+      reserve(model_with_items("Two, one reserved", 2))
+
+      expect(names(available_models(quantity: 2))).to eq(["Two"])
+    end
+
+    it "considers the entitlement groups of the user" do
+      group = create(:entitlement_group, inventory_pool: pool)
+      create(:entitlement, leihs_model: model_with_item("Entitled"),
+        entitlement_group: group, quantity: 1)
+      expect(names(available_models)).to eq([])
+
+      create(:entitlement_groups_direct_user, user: customer, entitlement_group: group)
+      expect(names(available_models)).to eq(["Entitled"])
+    end
+
+    it "excludes models without borrowable items, even with entitlements" do
+      model_with_items("Unborrowable", 1, is_borrowable: false)
+      group = create(:entitlement_group, inventory_pool: pool)
+      create(:entitlement_groups_direct_user, user: customer, entitlement_group: group)
+      create(:entitlement, leihs_model: model_with_items("Entitled", 1, is_borrowable: false),
+        entitlement_group: group, quantity: 1)
+
+      expect(names(available_models)).to eq([])
+    end
+
+    it "ignores items of other pools" do
+      model = unavailable_model("Shared")
+      create(:item, leihs_model: model, inventory_pool: create(:inventory_pool))
+
+      expect(names(available_models)).to eq([])
+    end
+
+    it "combines with term and category" do
+      category = create(:category)
+      link(category, model_with_item("Alpha Cam"))
+      link(category, unavailable_model("Alpha Reserved"))
+      link(category, model_with_item("Bravo Cam"))
+      model_with_item("Alpha Outside")
+
+      result = available_models(args: %(term: "Alpha", categoryId: "#{category.id}"))
+      expect(names(result)).to eq(["Alpha Cam"])
+    end
+
+    it "fails when endDate is before startDate" do
+      expect_graphql_error(available_models(from: end_date, to: start_date), status: 422)
+    end
+
+    it "fails when quantity is less than 1" do
+      expect_graphql_error(available_models(quantity: 0), status: 422)
     end
   end
 

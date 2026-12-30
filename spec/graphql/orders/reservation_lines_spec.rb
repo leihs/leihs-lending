@@ -52,6 +52,20 @@ describe "reservationLines" do
     expect(lines.map { |l| l[:quantity] }).to eq([1, 1])
   end
 
+  it "orders lines by model name, also beyond 8 lines" do
+    names = (1..12).map { |i| format("Model %02d", i) }
+    order = create_order
+    names.shuffle.each do |name|
+      add_reservation(order, leihs_model: create(:leihs_model, product: name))
+    end
+    result = query(<<~GQL, user.id, pool_id: pool.id)
+      { order(id: "#{order.id}") { reservationLines { model { name } } } }
+    GQL
+    expect(result[:errors]).to be_nil
+    lines = result.dig(:data, :order, :reservationLines)
+    expect(lines.map { |l| l.dig(:model, :name) }).to eq(names)
+  end
+
   it "splits reservations into separate lines by date range" do
     order = create_order
     add_reservation(order, start_date: "2026-01-01", end_date: "2026-01-05")

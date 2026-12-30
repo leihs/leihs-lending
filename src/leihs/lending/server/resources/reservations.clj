@@ -9,6 +9,7 @@
    [leihs.lending.server.resources.items :as items]
    [leihs.lending.server.resources.models :as models]
    [leihs.lending.server.resources.options :as options]
+   [leihs.lending.server.resources.templates :as templates]
    [leihs.lending.server.resources.users :as users]
    [next.jdbc :refer [execute!]]
    [next.jdbc.sql :refer [query] :rename {query jdbc-query}]))
@@ -124,6 +125,7 @@
       (sql/select [:models.name :model_name])
       (sql/join :models [:= :reservations.model_id :models.id])
       (sql/order-by :model_name
+                    :reservations.model_id
                     :start_date
                     :end_date
                     :reservations.id)
@@ -155,8 +157,8 @@
   [{{tx :tx} :request} _ {order-id :id}]
   (->> (get-for-open-order tx order-id)
        (remove #(nil? (:model_id %)))
-       (group-by (juxt :model_id :inventory_pool_id :start_date :end_date))
-       (map (fn [[_ rs]]
+       (partition-by (juxt :model_id :inventory_pool_id :start_date :end_date))
+       (map (fn [rs]
               (let [{:keys [model_id inventory_pool_id user_id start_date end_date]} (first rs)
                     ids (mapv :id rs)]
                 (merge {:model_id model_id
@@ -293,6 +295,21 @@
   (models/assert-lendable-in-pool! tx pool-id model-id)
   (assert-available-for-group-manager! tx pool-id user args model-id)
   (insert! tx pool-id args {:model_id model-id}))
+
+(defn create-for-template!
+  "One reservation per unit of each of the template's models. Models not
+  lendable in the pool are skipped, as in legacy; 422 when none is left."
+  [{{tx :tx pool-id :pool-id} :request}
+   {:keys [order-id template-id] :as args}
+   _]
+  (assert-order-submitted! tx pool-id order-id)
+  (let [lines (templates/get-lendable-lines tx pool-id template-id)]
+    (when (empty? lines)
+      (throw (ex-info "Template has no models lendable in this pool" {:status 422})))
+    (->> lines
+         (mapcat (fn [{:keys [model_id quantity]}]
+                   (repeat quantity {:model_id model_id})))
+         (mapv #(insert! tx pool-id args %)))))
 
 (defn create-for-option!
   "No order -- options can't be added to one (DB constraint)."
